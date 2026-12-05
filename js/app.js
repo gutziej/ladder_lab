@@ -46,6 +46,10 @@
     redraw() { redrawDrawing(); editor.renderPanel(); }
   };
   const editor = new LS.Editor(app, $('#editor'));
+  const trouble = new LS.Trouble({
+    circuit: () => circuit, layout: () => layout, sim: () => sim, drawing: () => drawing, svg: () => svg,
+    running: () => running, restart: () => start(), refresh: () => refresh()
+  }, $('#tbar'));
 
   /* ---------- drawing the current circuit ---------- */
   function redrawDrawing() {
@@ -53,11 +57,14 @@
     editor.validate();
     layout = LS.layout(circuit);
     sim = new LS.Sim(circuit, layout);
-    drawing = LS.render(svg, circuit, layout, running ? {} : editor.drawOpts());
+    sim.faults = trouble.faults();
+    drawing = LS.render(svg, circuit, layout,
+      Object.assign(running ? {} : editor.drawOpts(), { faults: trouble.shownFaults() }));
     $('#cname').textContent = circuit.name + (circuit.id ? '' : ' (not saved)');
     buildStation();
     showChecks();
     showHowto();
+    trouble.afterDraw();
     if (running) startTimer();
     refresh();
   }
@@ -80,6 +87,7 @@
   }
   function stop() {
     running = false;
+    trouble.stopped();
     stopTimer();
     releaseAll();
     app.redraw();                            // back to edit mode
@@ -98,11 +106,18 @@
     rb.textContent = running ? 'Stop' : 'Run';
     rb.classList.toggle('is-running', running);
     document.body.classList.toggle('running', running);
-    const shorts = [...sim.view.shorts].map((i) => i + 1);
+    const hide = running && trouble.hidden();
+    svg.classList.toggle('hidepower', hide);
+    document.body.classList.toggle('challenge', hide);
+    const fuseOut = running && !sim.fuseOK();
     const st = $('#status');
     st.textContent = !running ? 'Edit mode. Tap Run to power the circuit.'
-      : shorts.length ? `SHORT CIRCUIT on rung ${shorts.join(', ')}` : 'Running';
-    st.classList.toggle('bad', running && shorts.length > 0);
+      : hide ? 'Troubleshooting challenge'
+      : fuseOut && sim.s.shortRung != null ? `Fuse FU1 blew: short circuit on rung ${sim.s.shortRung + 1}. Fix the rung, then tap Replace fuse.`
+      : fuseOut ? 'Fuse FU1 is blown (practice fault). Nothing gets power.'
+      : 'Running';
+    st.classList.toggle('bad', fuseOut && !hide);
+    trouble.refresh();
     $('#scan').textContent = running ? `scan ${sim.scans}` : '';
     updateStation();
   }
@@ -152,11 +167,13 @@
 
   // Tapping symbols on the ladder itself
   holdable(svg, (e) => {
+    if (trouble.capturing()) return null;               // meter or challenge is using taps
     const g = e.target.closest('.dev[data-input="pb"]');
     return g ? g.dataset.label : null;
   });
   svg.addEventListener('click', (e) => {
     if (!running) return editor.tap(e.target);           // edit mode: select things
+    if (trouble.tap(e)) return;                          // meter probe or challenge guess
     const g = e.target.closest('.dev[data-input="ol"],.dev[data-input="ss"]');
     if (g) (g.dataset.input === 'ol' ? toggleOL : toggleSS)(g.dataset.label);
   });
@@ -184,6 +201,7 @@
 
     station.innerHTML =
       `<h2>Operator station</h2>` +
+      `<button type="button" class="stoggle" data-stoggle>${document.body.classList.contains('station-min') ? 'Show controls' : 'Hide controls'}</button>` +
       `<div class="ops">` +
       pbs.map((e) => {
         const col = e.color || (e.type === 'PB_NC' ? 'red' : 'green');
@@ -195,6 +213,8 @@
         `<div class="tag">${E(e.tag || e.label)}</div><div class="sub">${E(e.label)}</div></div>`).join('') +
       lamps.map((e) => `<div class="op"><span class="lamp-i" data-lamp="${E(e.id)}" data-color="${E(e.color || 'R')}"></span>` +
         `<div class="tag">${E(e.tag || e.label)}</div><div class="sub">${E(e.label)}</div></div>`).join('') +
+      `<div class="op fuseop" hidden><button class="olbtn fusebtn" data-fuse>Replace</button>` +
+        `<div class="tag">FU1</div><div class="sub">fuse</div></div>` +
       ols.map((e) => `<div class="op olop"><button class="olbtn" data-ol="${E(e.label)}">Trip</button>` +
         `<div class="tag">${E(e.label)}</div><div class="sub">overload</div></div>`).join('') +
       `</div>` +
@@ -210,6 +230,15 @@
     });
     station.querySelectorAll('[data-ol]').forEach((b) => b.addEventListener('click', () => toggleOL(b.dataset.ol)));
     station.querySelectorAll('[data-ss]').forEach((b) => b.addEventListener('click', () => toggleSS(b.dataset.ss)));
+    station.querySelector('[data-stoggle]').addEventListener('click', (e) => {
+      const min = document.body.classList.toggle('station-min');   // phone: shrink the bottom bar
+      e.currentTarget.textContent = min ? 'Show controls' : 'Hide controls';
+    });
+    station.querySelector('[data-fuse]').addEventListener('click', () => {
+      if (!running) return;
+      sim.s.fuseBlown = false; sim.s.shortRung = null;   // put a new fuse in
+      tick();
+    });
   }
 
   function updateStation() {
@@ -223,6 +252,8 @@
       b.classList.toggle('tripped', t);
       b.disabled = !running;
     });
+    const fop = station.querySelector('.fuseop');
+    fop.hidden = !(running && (trouble.ch || !sim.fuseOK()));
     station.querySelectorAll('[data-ss]').forEach((b) => {
       const on = running && !!s.switches[b.dataset.ss];
       b.classList.toggle('is-on', on);
@@ -281,5 +312,5 @@
   } catch { /* ignore a damaged save */ }
   if (!circuit) circuit = Object.assign(LS.EXAMPLES[0].build(), { example: 'ex1' });
   app.redraw();
-  window.LadderLab = { get sim() { return sim; }, get circuit() { return circuit; }, app, editor, files, start, stop }; // for testing
+  window.LadderLab = { get sim() { return sim; }, get circuit() { return circuit; }, app, editor, files, trouble, start, stop }; // for testing
 }

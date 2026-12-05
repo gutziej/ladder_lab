@@ -76,9 +76,25 @@
     const bottom = L.height - 10;
     let s = '';
 
-    // Power rails
-    s += `<text class="rail-t" x="${G.X0}" y="${G.TOP - 22}" text-anchor="middle">L1</text>`;
-    s += `<text class="rail-t" x="${L.L2x}" y="${G.TOP - 22}" text-anchor="middle">L2</text>`;
+    const faults = opts.faults || {};
+    const badge = (id, x, y) => faults[id]
+      ? `<g class="fbadge"><title>Practice fault</title><circle cx="${x}" cy="${y}" r="8"/><text x="${x}" y="${y + 3.5}" text-anchor="middle">F</text></g>` : '';
+
+    // Power rails and control fuse FU1 at the top of L1
+    s += `<text class="rail-t" x="${G.X0}" y="${G.RAILTOP - 10}" text-anchor="middle">L1</text>`;
+    s += `<text class="rail-t" x="${L.L2x}" y="${G.RAILTOP - 10}" text-anchor="middle">L2</text>`;
+    s += `<line class="whit" x1="${G.X0}" y1="${G.RAILTOP}" x2="${G.X0}" y2="${G.FUSE1}" data-n="2"/>`;
+    s += `<line class="whit" x1="${G.X0}" y1="${G.FUSE2}" x2="${G.X0}" y2="${bottom}" data-n="0"/>`;
+    s += `<line class="whit" x1="${L.L2x}" y1="${G.RAILTOP}" x2="${L.L2x}" y2="${bottom}" data-n="1"/>`;
+    const fm = (G.FUSE1 + G.FUSE2) / 2;
+    s += `<g class="dev fuse${sel.has(LS.FUSE_ID) ? ' sel' : ''}" data-id="${LS.FUSE_ID}" data-type="FUSE" data-label="FU1" data-a="2" data-b="0" data-vert="1" data-cx="${G.X0}" data-y="${fm}">` +
+      `<rect class="hit" x="${G.X0 - 30}" y="${G.FUSE1 - 4}" width="60" height="${G.FUSE2 - G.FUSE1 + 8}"/>` +
+      line(G.X0, G.RAILTOP, G.X0, G.FUSE1, 2, 'w rail') +
+      `<rect class="fusebody" x="${G.X0 - 6}" y="${G.FUSE1}" width="12" height="${G.FUSE2 - G.FUSE1}" rx="3"/>` +
+      line(G.X0, G.FUSE1, G.X0, G.FUSE2, null, 'cbar fuselink') +
+      `<text class="lbl" x="${G.X0 - 12}" y="${fm + 5}" text-anchor="end">FU1</text>` +
+      `<text class="blownflag" x="${G.X0 + 12}" y="${fm + 4}">BLOWN</text>` +
+      badge(LS.FUSE_ID, G.X0 + 16, G.FUSE1 - 2) + `</g>`;
 
     L.rungs.forEach((r, ri) => {
       s += `<g class="rung" data-r="${ri}">`;
@@ -96,15 +112,17 @@
              `<rect class="hit" x="${cx - 40}" y="${sl.y - 26}" width="80" height="52"/>` +
              `<circle cx="${cx}" cy="${sl.y}" r="15"/><path d="M${cx - 7} ${sl.y}h14M${cx} ${sl.y - 7}v14"/></g>`;
       }
-      for (const w of r.wires) s += line(w.x1, w.y1, w.x2, w.y2, w.n);
+      for (const w of r.wires) s += line(w.x1, w.y1, w.x2, w.y2, w.n) +
+        `<line class="whit" x1="${w.x1}" y1="${w.y1}" x2="${w.x2}" y2="${w.y2}" data-n="${w.n}"/>`;
       for (const p of r.els) {
         const d = LS.DEVICES[p.el.type], cx = p.x + CW / 2, y = p.y;
         s += `<g class="dev${sel.has(p.el.id) ? ' sel' : ''}" data-id="${p.el.id}" data-type="${p.el.type}" data-label="${esc(p.el.label)}"` +
-             ` data-a="${p.a}" data-b="${p.b}"${d.input ? ` data-input="${d.input}"` : ''}` +
+             ` data-a="${p.a}" data-b="${p.b}" data-cx="${cx}" data-y="${y}" data-rung="${ri + 1}"${d.input ? ` data-input="${d.input}"` : ''}` +
              `${p.el.color ? ` data-color="${esc(p.el.color)}"` : ''}>`;
         s += `<rect class="hit" x="${p.x + 2}" y="${y - 44}" width="${CW - 4}" height="${G.RH - 4}"/>`;
         s += SYMBOLS[p.el.type](p, cx, y);
         s += `<text class="lbl" x="${cx}" y="${y - 31}" text-anchor="middle">${esc(p.el.label || '?')}</text>`;
+        s += badge(p.el.id, p.x + CW - 12, y - 36);
         s += '</g>';
         // Cross-reference numbers next to L2, on the coil's line
         if (d.coil && refs[p.el.label]) {
@@ -114,8 +132,11 @@
       }
       s += '</g>';
     });
-    s += line(G.X0, G.TOP - 12, G.X0, bottom, 0, 'w rail');
-    s += line(L.L2x, G.TOP - 12, L.L2x, bottom, 1, 'w rail');
+    s += line(G.X0, G.FUSE2, G.X0, bottom, 0, 'w rail');
+    s += line(L.L2x, G.RAILTOP, L.L2x, bottom, 1, 'w rail');
+    // Meter leads (shown only while measuring)
+    s += `<g class="probes"><line class="plead red"/><line class="plead black"/>` +
+         `<circle class="probe black" r="7"/><circle class="probe red" r="7"/></g>`;
 
     svg.setAttribute('viewBox', `0 0 ${L.width} ${L.height}`);
     svg.style.minWidth = Math.round(L.width * 0.64) + 'px';
@@ -136,6 +157,18 @@
       tval: g.querySelector('.tval'), preset: +(LS.locate(circuit, g.dataset.id) || { item: {} }).item.preset || 0
     }));
     const flags = [...svg.querySelectorAll('.shortflag')];
+    const fuseG = svg.querySelector('.dev.fuse');
+    const pr = {
+      g: svg.querySelector('.probes'), red: svg.querySelector('.probe.red'), black: svg.querySelector('.probe.black'),
+      rl: svg.querySelector('.plead.red'), bl: svg.querySelector('.plead.black')
+    };
+    const place = (c, l, pt, dx) => {
+      c.style.display = l.style.display = pt ? '' : 'none';
+      if (!pt) return;
+      c.setAttribute('cx', pt.x); c.setAttribute('cy', pt.y);
+      l.setAttribute('x1', pt.x); l.setAttribute('y1', pt.y);
+      l.setAttribute('x2', pt.x + dx); l.setAttribute('y2', pt.y - 26);
+    };
 
     return {
       update(sim, running) {
@@ -160,8 +193,20 @@
           const h = closed && (v.hot.has(d.a) || v.hot.has(d.b));
           d.bars.forEach((b) => b.classList.toggle('hot', h));
         }
-        flags.forEach((f, i) => f.classList.toggle('show', running && v.shorts.has(i)));
-      }
+        flags.forEach((f, i) => f.classList.toggle('show', running && (v.shorts.has(i) || st.shortRung === i)));
+        const fok = !running || v.fuse !== false;
+        fuseG.classList.toggle('blown', !fok);
+        fuseG.querySelector('.fuselink').classList.toggle('hot', running && fok);
+      },
+      // Show the meter leads: probes = {red:{x,y}|null, black:{x,y}|null}, or null to hide
+      probes(p) {
+        pr.g.style.display = p ? '' : 'none';
+        if (!p) return;
+        place(pr.red, pr.rl, p.red, 10);
+        place(pr.black, pr.bl, p.black, -10);
+      },
+      // Highlight a device (the answer in a challenge) or clear with null
+      mark(id) { svg.querySelectorAll('.dev').forEach((g) => g.classList.toggle('faulty', g.dataset.id === id)); }
     };
   };
 })(window.LS = window.LS || {});

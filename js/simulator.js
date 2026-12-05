@@ -1,12 +1,15 @@
 /* simulator.js — the "PLC scan".
    Every scan, top rung to bottom rung:
-     1. Work out which contacts are closed (from buttons, OLs and coil states).
-     2. Find every wire that is connected to L1 through closed contacts = HOT.
+     1. Work out which contacts are closed (from buttons, OLs, coil states and faults).
+     2. Find every wire connected to the L1 supply through the fuse and closed contacts = HOT.
      3. A coil or light is ON when one side is hot and the other side reaches L2.
      4. Timers add the time since the last scan while their coil is energized.
      5. Coil states update right away, so lower rungs see them in the same scan
         (that is how a PLC works, and it is what makes seal-ins and interlocks hold).
-   The app calls scan() about 50 times a second. */
+     6. If any rung connects L1 straight to L2 (a short), fuse FU1 blows.
+   The app calls scan() about 50 times a second.
+
+   Nodes: 0 = L1 rail (after the fuse), 1 = L2, 2 = L1 supply (before the fuse). */
 (function (LS) {
   function reach(start, adj) {
     const seen = new Set([start]), todo = [start];
@@ -15,18 +18,22 @@
   }
 
   LS.Sim = class {
-    constructor(circuit, layout) { this.c = circuit; this.L = layout; this.reset(); }
+    constructor(circuit, layout) { this.c = circuit; this.L = layout; this.faults = {}; this.reset(); }
 
     reset() {
       // s = everything the operator or the circuit can change
-      this.s = { coils: {}, inputs: {}, tripped: {}, switches: {}, timers: {} };
-      this.view = { hot: new Set(), closed: {}, on: {}, shorts: new Set() };
+      this.s = { coils: {}, inputs: {}, tripped: {}, switches: {}, timers: {}, fuseBlown: false, shortRung: null };
+      this.view = { hot: new Set(), closed: {}, on: {}, shorts: new Set(), edges: [] };
       this.scans = 0;
     }
 
+    fuseOK() { return !this.s.fuseBlown && this.faults[LS.FUSE_ID] !== 'blown'; }
+
     scan(dt) {
       dt = Math.min(Math.max(dt || 0, 0), 1);   // seconds since last scan (capped if the app was asleep)
-      const s = this.s, hot = new Set([0]), closed = {}, on = {}, shorts = new Set(), wrote = {};
+      const s = this.s, F = this.faults, hot = new Set([2]), closed = {}, on = {}, shorts = new Set(), wrote = {};
+      const fuse = this.fuseOK();
+      const edges = fuse ? [{ a: 2, b: 0, load: false }] : [];   // everything that can carry voltage (for the meter)
 
       this.L.rungs.forEach((r, ri) => {
         const adj = new Map();
@@ -35,22 +42,35 @@
           if (!adj.has(b)) adj.set(b, []);
           adj.get(a).push(b); adj.get(b).push(a);
         };
+        if (fuse) link(2, 0);
         for (const e of r.edges) {
-          if (e.wire) { link(e.a, e.b); continue; }
-          const d = LS.DEVICES[e.el.type];
-          if (d.kind !== 'contact') continue;
-          const c = d.conducts(e.el, s);
-          closed[e.el.id] = c;
-          if (c) link(e.a, e.b);
+          if (e.wire) { link(e.a, e.b); edges.push({ a: e.a, b: e.b, load: false }); continue; }
+          const d = LS.DEVICES[e.el.type], f = F[e.el.id];
+          if (d.kind === 'contact') {
+            let c = d.conducts(e.el, s);
+            if (f === 'open') c = false;
+            if (f === 'welded') c = true;
+            closed[e.el.id] = c;
+            if (c) { link(e.a, e.b); edges.push({ a: e.a, b: e.b, load: false }); }
+          } else if (f === 'short') {          // shorted coil: just a piece of wire
+            link(e.a, e.b); edges.push({ a: e.a, b: e.b, load: false });
+          } else if (f !== 'open') {           // intact coil or lamp: passes voltage to a meter
+            edges.push({ a: e.a, b: e.b, load: true });
+          }
         }
-        const fromL1 = reach(0, adj), fromL2 = reach(1, adj);
+        const fromL1 = reach(2, adj), fromL2 = reach(1, adj);
         const short = fromL1.has(1);
-        if (short) shorts.add(ri);
+        if (short) {
+          shorts.add(ri);
+          if (!s.fuseBlown) { s.fuseBlown = true; s.shortRung = ri; }   // the fuse does its job
+        }
         fromL1.forEach((n) => hot.add(n));
 
         for (const e of r.edges) {
           if (!e.el || LS.DEVICES[e.el.type].kind !== 'load') continue;
-          const ok = !short && ((fromL1.has(e.a) && fromL2.has(e.b)) || (fromL1.has(e.b) && fromL2.has(e.a)));
+          const f = F[e.el.id];
+          const ok = !short && f !== 'open' && f !== 'short' &&
+            ((fromL1.has(e.a) && fromL2.has(e.b)) || (fromL1.has(e.b) && fromL2.has(e.a)));
           on[e.el.id] = ok;
           const lab = e.el.label;
           if (LS.DEVICES[e.el.type].coil && lab) {
@@ -69,7 +89,7 @@
       for (const k of Object.keys(s.coils)) if (!wrote[k]) delete s.coils[k];
       for (const k of Object.keys(s.timers)) if (!wrote[k]) delete s.timers[k];
 
-      this.view = { hot, closed, on, shorts };
+      this.view = { hot, closed, on, shorts, edges, fuse: this.fuseOK() };
       this.scans++;
     }
   };

@@ -33,7 +33,7 @@
         const b = e.target.closest('[data-act]');
         if (b && !b.disabled) this.act(b.dataset.act, b.dataset.v);
       });
-      panel.addEventListener('focusin', (e) => { if (e.target.matches('input')) this.app.snapshot(); });
+      panel.addEventListener('focusin', (e) => { if (e.target.matches('input,select')) this.app.snapshot(); });
       panel.addEventListener('input', (e) => this.field(e.target));
       panel.addEventListener('change', (e) => { if (e.target.matches('select')) this.field(e.target); });
       panel.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input')) e.target.blur(); });
@@ -58,10 +58,12 @@
     }
     drawOpts() {
       const s = this.selected(), r = this.selectedRung();
-      return { editing: true, sel: new Set(s ? LS.deviceIds(s.items) : []), rung: r ? r.rung.id : null };
+      const ids = new Set(s ? LS.deviceIds(s.items) : []);
+      if (this.sel && this.sel.kind === 'fuse') ids.add(LS.FUSE_ID);
+      return { editing: true, sel: ids, rung: r ? r.rung.id : null };
     }
     validate() {
-      if (this.sel && !this.selected() && !this.selectedRung()) this.sel = null;
+      if (this.sel && this.sel.kind !== 'fuse' && !this.selected() && !this.selectedRung()) this.sel = null;
       if (this.ins && !LS.seriesOf(this.c, this.ins.ref)) this.ins = null;
     }
     clear() { this.sel = null; this.ins = null; this.app.redraw(); }
@@ -69,7 +71,10 @@
     /* ---------- taps on the drawing (edit mode only) ---------- */
     tap(target) {
       const dev = target.closest('.dev'), slot = target.closest('.slot'), rn = target.closest('.rnhit');
-      if (dev) {
+      if (dev && dev.dataset.id === LS.FUSE_ID) {
+        this.sel = this.sel && this.sel.kind === 'fuse' ? null : { kind: 'fuse' };
+        this.ins = null;
+      } else if (dev) {
         const same = this.sel && this.sel.kind === 'items' && this.sel.ids.length === 1 && this.sel.ids[0] === dev.dataset.id;
         this.sel = same ? null : { kind: 'items', ids: [dev.dataset.id] };
         this.ins = null;
@@ -197,6 +202,7 @@
       const s = this.selected(), r = this.selectedRung(), el = s && s.n === 1 ? s.items[0] : null;
       const id = f.id;
       if (id === 'ed-name') this.c.name = f.value;
+      else if (id === 'ed-fusefault') { if (f.value) this.c.fuseFault = f.value; else delete this.c.fuseFault; }
       else if (id === 'ed-comment' && r) r.rung.comment = f.value;
       else if (!el) return;
       else if (id === 'ed-label') {
@@ -205,6 +211,7 @@
         el.label = v;
       }
       else if (id === 'ed-tag') el.tag = f.value.toUpperCase().slice(0, 12);
+      else if (id === 'ed-fault') { if (f.value) el.fault = f.value; else delete el.fault; }
       else if (id === 'ed-preset') { const v = parseFloat(f.value); el.preset = isFinite(v) ? Math.min(3600, Math.max(0, v)) : 0; }
       else if (id === 'ed-color') el.color = f.value;
       else if (id === 'ed-type') {
@@ -213,6 +220,7 @@
         const d = this.defaults(f.value);
         if (d.color && !el.color) el.color = d.color;
         if (f.value === 'TON' && el.preset == null) el.preset = 5;
+        if (el.fault && !LS.validFault(el.type, el.fault)) delete el.fault;
         this.app.touched(true);
         return;
       }
@@ -238,6 +246,10 @@
             `${LS.icon(p.type, p.type === 'LIGHT' ? 'R' : '')}<span>${p.name}</span></button>`).join('') +
           `</div><div class="edrow">` + btn('cancel', 'Cancel') +
           (this.ins.slot && this.ins.ref.par ? btn('rm-branch', 'Remove this empty branch', false, 'warn') : '') + `</div>`;
+      } else if (this.sel && this.sel.kind === 'fuse') {
+        h += `<p class="edmsg"><b>FU1</b> · Control fuse. It feeds the whole L1 rail and blows if a rung shorts L1 to L2.</p>` +
+          `<div class="fields">${this.faultField('ed-fusefault', 'FUSE', this.c.fuseFault)}</div>` +
+          `<div class="edrow">${btn('deselect', 'Done')}</div>`;
       } else if (s && s.n === 1 && s.items[0].type !== 'PAR') {
         const el = s.items[0], d = LS.DEVICES[el.type];
         const want = d.ref === 'timer' ? (x) => x.el.type === 'TON' : (x) => LS.DEVICES[x.el.type].coil;
@@ -260,6 +272,7 @@
           h += `<label>${el.type === 'LIGHT' ? 'Lens' : 'Button'} color <select id="ed-color">` +
             opts.map(([v, n]) => `<option value="${v}"${v === el.color ? ' selected' : ''}>${n}</option>`).join('') + `</select></label>`;
         }
+        h += this.faultField('ed-fault', el.type, el.fault);
         h += `</div>`;
       } else if (s) {
         const what = s.n === 1 ? 'Parallel block' : `${s.n} items`;
@@ -276,6 +289,13 @@
           `<div class="fields"><label class="wide">Circuit name <input id="ed-name" value="${E(this.c.name)}" maxlength="50" autocomplete="off"></label></div>`;
       }
       this.panel.innerHTML = h;
+    }
+
+    // "Practice fault" chooser (used by fault injection)
+    faultField(id, type, cur) {
+      return `<label class="wide">Practice fault <select id="${id}"><option value="">None (works normally)</option>` +
+        LS.faultsFor(type).map(([k, n]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${E(n)}</option>`).join('') +
+        `</select></label>`;
     }
 
     itemButtons(s, btn) {

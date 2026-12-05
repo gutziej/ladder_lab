@@ -28,6 +28,7 @@
       const o = { id: LS.uid('d'), type: it.type, label: String(it.label ?? '').toUpperCase().slice(0, 14) };
       if (it.tag) o.tag = String(it.tag).toUpperCase().slice(0, 12);
       if (it.color) o.color = String(it.color).replace(/[^a-zA-Z]/g, '').slice(0, 10);
+      if (it.fault && LS.validFault(it.type, it.fault)) o.fault = it.fault;
       if (it.preset != null) o.preset = Math.min(3600, Math.max(0, +it.preset || 0));
       return o;
     });
@@ -42,6 +43,7 @@
     };
     if (!out.rungs.length) out.rungs.push(LS.rung([]));
     if (c.id) out.id = String(c.id).slice(0, 40);
+    if (c.fuseFault === 'blown') out.fuseFault = 'blown';
     if (c.example) out.example = String(c.example).slice(0, 10);
     LS.normalize(out);
     return out;

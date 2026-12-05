@@ -2,10 +2,10 @@
    electrical network (nodes joined by devices). The drawing and the
    simulator both use this, so what you see is exactly what is simulated.
 
-   Node 0 is the L1 rail, node 1 is the L2 rail. Every other wire junction
-   gets its own number. */
+   Node 0 is the L1 rail (after fuse FU1), node 1 is the L2 rail, node 2 is the
+   L1 supply above the fuse. Every other wire junction gets its own number. */
 (function (LS) {
-  const G = LS.GEOM = { X0: 44, CW: 84, RH: 80, WY: 48, TOP: 44, GAP: 16, COMMENT: 18, XR: 66, MINCOLS: 5 };
+  const G = LS.GEOM = { X0: 44, CW: 84, RH: 80, WY: 48, TOP: 100, RAILTOP: 28, FUSE1: 40, FUSE2: 70, GAP: 16, COMMENT: 18, XR: 66, MINCOLS: 5 };
 
   function measure(items) {
     let w = 0, h = 1;
@@ -24,7 +24,7 @@
 
   LS.layout = function (circuit) {
     const cols = Math.max(G.MINCOLS, ...circuit.rungs.map((r) => measure(r.items).w));
-    let next = 2;
+    let next = 3;                       // 0 = L1 rail, 1 = L2, 2 = L1 supply before the fuse
     const newNode = () => next++;
     const out = { cols, rungs: [], width: X(cols) + G.XR, height: 0, L2x: X(cols) };
     let y = G.TOP;

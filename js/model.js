@@ -116,6 +116,11 @@
     Object.entries(coils).forEach(([lab, rungs]) => {
       if (rungs.length > 1) out.push(`Coil ${lab} is used on more than one rung (${rungs.join(', ')}). Use one coil per label and add contacts instead.`);
     });
+    devs.forEach(({ el, rung }) => {
+      if (el.fault && LS.validFault && LS.validFault(el.type, el.fault))
+        out.push(`Practice fault on ${el.label || 'a device'} (rung ${rung + 1}): ${LS.faultName(el.type, el.fault).toLowerCase()}. Remove it in edit mode when you are done.`);
+    });
+    if (c.fuseFault === 'blown') out.push('Practice fault: fuse FU1 is blown. Remove it in edit mode when you are done.');
     c.rungs.forEach((r, i) => {
       let open = false;
       LS.walkPars(r.items, (p) => { if (p.branches.some((b) => !b.length)) open = true; });

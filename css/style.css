@@ -90,6 +90,7 @@ button { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparen
 .scan { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; }
 .legend { color: var(--muted); font-size: 13px; display: none; align-items: center; gap: 5px; }
 body.running .legend { display: inline-flex; }
+body.running.challenge .legend { display: none; }
 .legend i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; margin-left: 6px; }
 .k-hot { background: var(--hot); } .k-dim { background: var(--dim); }
 .ladder-scroll { overflow-x: auto; padding: 4px 0; -webkit-overflow-scrolling: touch; }
@@ -153,6 +154,63 @@ body.running .legend { display: inline-flex; }
 .lad.running .on .lamp { fill: var(--lc); stroke: var(--lc); filter: drop-shadow(0 0 6px var(--lc)); }
 .lad.running .on .lamptext { fill: #111; }
 .lad.running .dev[data-input] .hit { cursor: pointer; touch-action: none; }
+
+/* Fuse, fault badges, meter leads, challenge */
+.lad .whit { stroke: transparent; stroke-width: 18; fill: none; }
+.lad .fusebody { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+.lad.running .fusebody { stroke: var(--dim); }
+.lad .fuse.blown .fuselink { display: none; }
+.lad .blownflag { font: 700 10px Inter, system-ui, sans-serif; fill: var(--alarm); opacity: 0; }
+.lad.running .fuse.blown .blownflag { opacity: 1; }
+.lad.running .fuse.blown .fusebody { stroke: var(--alarm); }
+.lad .fbadge circle { fill: var(--alarm); }
+.lad .fbadge text { font: 800 10px Inter, system-ui, sans-serif; fill: #fff; }
+.lad .dev.faulty .hit { fill: color-mix(in srgb, var(--alarm) 16%, transparent); stroke: var(--alarm); stroke-width: 2.5; }
+.lad .probes { pointer-events: none; }
+.lad .probe { stroke: #fff; stroke-width: 2.5; }
+.lad .probe.red { fill: #e8251a; } .lad .probe.black { fill: #111; }
+.lad .plead { stroke-width: 3; stroke-linecap: round; }
+.lad .plead.red { stroke: #e8251a; } .lad .plead.black { stroke: #111; }
+:root[data-theme=dark] .lad .probe.black, :root[data-theme=dark] .lad .plead.black { fill: #9aa3ab; stroke: #9aa3ab; }
+
+/* Challenge: hide which wires are hot, like a real panel */
+.lad.running.hidepower .w, .lad.running.hidepower .w.hot,
+.lad.running.hidepower .cbar, .lad.running.hidepower .cbar.hot { stroke: var(--ink); stroke-width: 2.2; }
+.lad.running.hidepower .bridge, .lad.running.hidepower .shortflag,
+.lad.running.hidepower .blownflag { opacity: 0 !important; }
+.lad.running.hidepower .fuse.blown .fuselink { display: inline; }
+.lad.running.hidepower .fuse.blown .fusebody { stroke: var(--ink); }
+.lad.running.hidepower .coil, .lad.running.hidepower .lamp { stroke: var(--ink); }
+
+/* Toolbar above the drawing (Run mode): voltmeter and challenge */
+.tbar { display: none; }
+body.running .tbar {
+  display: grid; gap: 8px; position: sticky; top: 0; z-index: 4; background: var(--paper);
+  padding: 8px 4px; border-bottom: 1px solid var(--line);
+}
+@media (min-width: 901px) { body.running .tbar { top: 64px; } }
+.trow { display: flex; flex-wrap: wrap; gap: 6px; }
+.meter {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; align-items: center;
+  background: #1d2124; color: #e8ebee; border-radius: 10px; padding: 10px 12px;
+}
+.meter .trow { grid-column: 1 / -1; }
+.meter .eb { background: #2c3237; color: #fff; border-color: #444b52; }
+.mread span {
+  display: block; min-width: 4.6em; padding: 6px 10px; border-radius: 6px; background: #b8c4a8; color: #1b2216;
+  font: 700 26px/1.1 "Inter Tight", Inter, sans-serif; font-variant-numeric: tabular-nums; text-align: right;
+}
+.mread span.live { background: #cde3a5; }
+.minfo { display: grid; gap: 4px; font-size: 13px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 1.5px solid #fff; }
+.dot.red { background: #e8251a; } .dot.black { background: #111; }
+.chal { background: color-mix(in srgb, #f59e0b 14%, var(--paper)); border-left: 4px solid #f59e0b; border-radius: 8px; padding: 8px 10px; font-size: 15px; }
+.chal p { margin: 0 0 8px; }
+.tcount { font-size: 13px; color: var(--muted); }
+.tmsg { font-weight: 600; }
+.tans { display: grid; gap: 6px; margin-bottom: 8px; }
+.tans .eb { text-align: left; }
+body.running .lad { cursor: default; }
 
 /* Edit mode: selection, "+" slots, tappable rung numbers */
 .lad .rungsel { fill: color-mix(in srgb, #3b82f6 10%, transparent); stroke: #3b82f6; stroke-width: 1.5; stroke-dasharray: 5 4; }
@@ -251,6 +309,9 @@ body.running .editor { display: none; }
 .coilst.tmr { position: relative; overflow: hidden; font-variant-numeric: tabular-nums; }
 .coilst.tmr b { font-weight: 600; }
 .coilst.tmr u { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--hot); }
+.op[hidden] { display: none; }
+.fusebtn { font-size: 13px; }
+.stoggle { display: none; }
 .olbtn { width: 74px; height: 74px; border-radius: 10px; border: 4px solid #8d969e; background: #2a2d31; color: #fff; font-weight: 700; font-size: 15px; }
 .olbtn.tripped { background: #2563eb; box-shadow: 0 0 0 3px var(--alarm); }
 .olbtn:disabled { opacity: .6; cursor: default; }
@@ -302,8 +363,22 @@ body.running .editor { display: none; }
 .coilst.tmr { position: relative; overflow: hidden; font-variant-numeric: tabular-nums; }
 .coilst.tmr b { font-weight: 600; }
 .coilst.tmr u { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--hot); }
+.op[hidden] { display: none; }
+.fusebtn { font-size: 13px; }
+.stoggle { display: none; }
 .olbtn { width: 64px; height: 64px; } .pb span { width: 40px; height: 40px; }
   .lamp-i { width: 42px; height: 42px; margin: 11px 0; border-width: 5px; }
+  .stoggle {
+    display: block; margin: -4px 0 6px auto; min-height: 36px; padding: 4px 12px; border-radius: 99px;
+    border: 1px solid color-mix(in srgb, var(--steel) 60%, #000); background: rgba(255,255,255,.35); color: var(--ink); font-size: 13px; font-weight: 600;
+  }
+  body.station-min .station .ops { display: none; }
+  body.station-min .stoggle { margin: 0 auto; }
+  .meter { padding: 8px 10px; gap: 6px 10px; }
+  .mread span { font-size: 21px; min-width: 4.2em; padding: 4px 8px; }
+  .minfo { font-size: 12px; }
+  .meter .eb, .chal .eb, .tbar > .trow .eb { min-height: 40px; font-size: 13px; padding: 4px 10px; }
+  .chal { font-size: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) { .lad .act, .pb span { transition: none; } }
