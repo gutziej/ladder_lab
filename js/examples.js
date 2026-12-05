@@ -162,7 +162,7 @@
         'This one is a <b>208 V three-phase</b> motor with <b>24 VAC</b> control from transformer CT. The meter on the ladder now reads 24 V, not 120 V. In the power circuit, MC swaps L1 and L3 to reverse the motor.',
         'Try it without interlocks: delete the NC MO and NC MC contacts in edit mode, run, then press OPEN and CLOSE together. Both contactors pull in, L1 shorts to L3 through them, and breaker CB1 trips. That also kills the control transformer, so the whole ladder goes dead. Undo, run, and tap <b>Reset CB1</b>.',
         'Power fault: set <b>Lost phase L3</b>. MO pulls in, but the motor single-phases: it hums, the gate does not move, and OL1 trips after about 4 seconds.',
-        'Coming next: SCADA, and UL 325-style monitored safety devices. Example 6 has all three loops.'
+        'Coming next: UL 325-style monitored safety devices. Example 6 has all three loops.'
       ]
     },
     {
