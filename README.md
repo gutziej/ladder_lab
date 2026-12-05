@@ -34,6 +34,15 @@ All example names are made up for training.
 | `js/app.js` | Connects everything: Run/Stop, operator station, settings |
 | `js/pwa.js`, `sw.js`, `manifest.webmanifest`, `icons/` | Installing and offline use |
 
+## Look and layout
+
+A dark SCADA-console look: the drawing on the left and a tabbed panel on the right
+(**Edit** or **Station**, **Steps**, **Checks**, **Settings**). Energized wires are amber,
+closed contacts and energized coils green, alarms red. In **Settings** you can switch to a
+light theme for bright sun and pick the energized wire color. On a phone the drawing comes
+first, the editor or station is a bar at the bottom, and the other tabs sit under the drawing.
+Printed and exported sheets stay black on white.
+
 ## Troubleshooting practice
 
 - **Practice faults:** in edit mode, tap a device (or fuse FU1) and pick a *Practice fault*:

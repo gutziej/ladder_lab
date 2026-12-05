@@ -11,11 +11,31 @@
     get(k, d) { try { return localStorage.getItem('ladderlab.' + k) ?? d; } catch { return d; } },
     set(k, v) { try { localStorage.setItem('ladderlab.' + k, v); } catch { /* private mode */ } }
   };
-  const hotSel = $('#hotcolor');
-  hotSel.value = store.get('hot', 'green');
-  const applyHot = () => { document.documentElement.dataset.hot = hotSel.value; store.set('hot', hotSel.value); };
-  hotSel.addEventListener('change', applyHot);
-  applyHot();
+  const hotSel = $('#hotcolor'), themeSel = $('#theme');
+  hotSel.value = store.get('hotcolor', 'amber');
+  themeSel.value = store.get('theme', 'dark');
+  const applyLook = () => {
+    document.documentElement.dataset.hot = hotSel.value; store.set('hotcolor', hotSel.value);
+    document.documentElement.dataset.theme = themeSel.value; store.set('theme', themeSel.value);
+    const m = document.querySelector('meta[name=theme-color]');
+    if (m) m.content = themeSel.value === 'light' ? '#e9eef3' : '#0c1319';
+  };
+  hotSel.addEventListener('change', applyLook);
+  themeSel.addEventListener('change', applyLook);
+  applyLook();
+
+  /* ---------- side panel tabs (Edit/Station, Steps, Checks, Settings) ---------- */
+  const phone = window.matchMedia('(max-width: 900px)');
+  let tab = 'ctl';
+  const setTab = (t) => {
+    if (t === 'ctl' && phone.matches) t = 'steps';    // on phones the editor and station are bottom sheets
+    tab = t;
+    document.querySelectorAll('.tabs [data-tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === t));
+    document.querySelectorAll('.panes .pane').forEach((p) => p.classList.toggle('show', p.dataset.pane === t));
+  };
+  $('.tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
+  phone.addEventListener('change', () => setTab(phone.matches && tab === 'ctl' ? 'steps' : tab));
+  setTab('ctl');
   // Keep the open circuit (so a reload brings it back), and if it is in
   // My circuits, update it there too.
   const save = () => {
@@ -90,12 +110,14 @@
   function start() {
     if (document.activeElement) document.activeElement.blur();
     running = true;
+    if (tab !== 'set') setTab('ctl');
     releaseAll();
     redrawDrawing();                         // redraw without edit highlights, fresh simulator
     tick();
   }
   function stop() {
     running = false;
+    if (tab !== 'set') setTab('ctl');
     trouble.stopped();
     stopTimer();
     releaseAll();
@@ -347,6 +369,8 @@
 
   function showChecks() {
     const list = LS.check(circuit);
+    const badge = $('#checkbadge');
+    badge.hidden = !list.length; badge.textContent = list.length;
     $('#checks').innerHTML = list.length
       ? list.map((t) => `<li class="warn">${LS.esc(t)}</li>`).join('')
       : '<li class="ok">No problems found. Every contact has a matching coil.</li>';

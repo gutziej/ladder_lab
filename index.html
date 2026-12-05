@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#16191c">
+<meta name="theme-color" content="#0c1319">
 <meta name="description" content="Draw motor control ladder diagrams and watch them run.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
 <title>Ladder Lab</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -54,30 +54,47 @@
   </section>
 
   <aside class="side">
-    <section class="card editor" id="editor" aria-label="Editor"></section>
-    <section class="station" id="station" aria-label="Operator station"></section>
-    <section class="card">
-      <h2 id="howto-title">Try it</h2>
-      <ol id="howto" class="steps"></ol>
-    </section>
-    <section class="card">
-      <h2>Checks</h2>
-      <ul id="checks" class="checks"></ul>
-    </section>
-    <section class="card">
-      <h2>Settings</h2>
-      <label class="setting">Energized color
-        <select id="hotcolor">
-          <option value="green">Green</option>
-          <option value="red">Red</option>
-        </select>
-      </label>
-      <div class="install">
-        <button id="installbtn" class="eb key" type="button" hidden>Install app</button>
-        <p id="installhint" class="small"></p>
+    <nav class="tabs" role="tablist" aria-label="Side panel">
+      <button type="button" role="tab" data-tab="ctl" aria-selected="true"><span class="t-edit">Edit</span><span class="t-run">Station</span></button>
+      <button type="button" role="tab" data-tab="steps" aria-selected="false">Steps</button>
+      <button type="button" role="tab" data-tab="checks" aria-selected="false">Checks<b class="tbadge" id="checkbadge" hidden></b></button>
+      <button type="button" role="tab" data-tab="set" aria-selected="false">Settings</button>
+    </nav>
+    <div class="panes">
+      <div class="pane" data-pane="ctl">
+        <section class="card editor" id="editor" aria-label="Editor"></section>
+        <section class="station" id="station" aria-label="Operator station"></section>
       </div>
-      <p class="small">Ladder Lab version 1.0</p>
-    </section>
+      <section class="pane card" data-pane="steps">
+        <h2 id="howto-title">Try it</h2>
+        <ol id="howto" class="steps"></ol>
+      </section>
+      <section class="pane card" data-pane="checks">
+        <h2>Checks</h2>
+        <ul id="checks" class="checks"></ul>
+      </section>
+      <section class="pane card" data-pane="set">
+        <h2>Settings</h2>
+        <label class="setting">Theme
+          <select id="theme">
+            <option value="dark">Dark console</option>
+            <option value="light">Light (bright sun)</option>
+          </select>
+        </label>
+        <label class="setting">Energized wires
+          <select id="hotcolor">
+            <option value="amber">Amber</option>
+            <option value="green">Green</option>
+            <option value="red">Red</option>
+          </select>
+        </label>
+        <div class="install">
+          <button id="installbtn" class="eb key" type="button" hidden>Install app</button>
+          <p id="installhint" class="small"></p>
+        </div>
+        <p class="small">Ladder Lab version 1.1</p>
+      </section>
+    </div>
   </aside>
 </main>
 
