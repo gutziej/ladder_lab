@@ -1,0 +1,285 @@
+/* app.js — wires the page together: menus, Run/Stop, the operator
+   station (big touch buttons), checks and settings. */
+{
+  const $ = (s) => document.querySelector(s);
+  const svg = $('#ladder'), station = $('#station');
+  let circuit, layout, sim, drawing, running = false, timer = null, last = 0;
+  const history = [], future = [];           // undo / redo (saved copies of the circuit)
+
+  /* ---------- settings and autosave (remembered on this device) ---------- */
+  const store = {
+    get(k, d) { try { return localStorage.getItem('ladderlab.' + k) ?? d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('ladderlab.' + k, v); } catch { /* private mode */ } }
+  };
+  const hotSel = $('#hotcolor');
+  hotSel.value = store.get('hot', 'green');
+  const applyHot = () => { document.documentElement.dataset.hot = hotSel.value; store.set('hot', hotSel.value); };
+  hotSel.addEventListener('change', applyHot);
+  applyHot();
+  // Keep the open circuit (so a reload brings it back), and if it is in
+  // My circuits, update it there too.
+  const save = () => {
+    store.set('circuit', JSON.stringify(circuit));
+    if (circuit.id) LS.lib.put(circuit);
+  };
+
+  /* ---------- the app object the editor talks to ---------- */
+  const app = {
+    get circuit() { return circuit; },
+    snapshot() {                              // remember the circuit before a change
+      const j = JSON.stringify(circuit);
+      if (history[history.length - 1] !== j) {
+        history.push(j);
+        if (history.length > 200) history.shift();
+        future.length = 0;
+      }
+    },
+    edit(fn) { app.snapshot(); fn(circuit); LS.normalize(circuit); save(); },
+    replace(c) { if (running) { running = false; stopTimer(); releaseAll(); } app.snapshot(); circuit = c; save(); app.redraw(); },
+    save() { save(); },
+    newCircuit() { const c = LS.newCircuit(); c.id = LS.uid('c'); c.name = LS.lib.nextName(); app.replace(c); },
+    undo() { if (!history.length) return; future.push(JSON.stringify(circuit)); circuit = JSON.parse(history.pop()); save(); app.redraw(); },
+    redo() { if (!future.length) return; history.push(JSON.stringify(circuit)); circuit = JSON.parse(future.pop()); save(); app.redraw(); },
+    canUndo: () => history.length > 0,
+    canRedo: () => future.length > 0,
+    touched(panelToo) { save(); redrawDrawing(); if (panelToo) editor.renderPanel(); },
+    redraw() { redrawDrawing(); editor.renderPanel(); }
+  };
+  const editor = new LS.Editor(app, $('#editor'));
+
+  /* ---------- drawing the current circuit ---------- */
+  function redrawDrawing() {
+    stopTimer();
+    editor.validate();
+    layout = LS.layout(circuit);
+    sim = new LS.Sim(circuit, layout);
+    drawing = LS.render(svg, circuit, layout, running ? {} : editor.drawOpts());
+    $('#cname').textContent = circuit.name + (circuit.id ? '' : ' (not saved)');
+    buildStation();
+    showChecks();
+    showHowto();
+    if (running) startTimer();
+    refresh();
+  }
+
+  function showHowto() {
+    const ex = LS.EXAMPLES.find((x) => x.id === circuit.example);
+    $('#howto-title').textContent = ex ? 'Try it' : 'Build a stop/start circuit yourself';
+    $('#howto').innerHTML = (ex ? ex.steps : LS.BUILD_STEPS).map((t) => `<li>${t}</li>`).join('');
+  }
+
+  /* ---------- Run / Stop ---------- */
+  function startTimer() { last = performance.now(); clearInterval(timer); timer = setInterval(tick, 20); } // ~50 scans a second
+  function stopTimer() { clearInterval(timer); timer = null; }
+  function start() {
+    if (document.activeElement) document.activeElement.blur();
+    running = true;
+    releaseAll();
+    redrawDrawing();                         // redraw without edit highlights, fresh simulator
+    tick();
+  }
+  function stop() {
+    running = false;
+    stopTimer();
+    releaseAll();
+    app.redraw();                            // back to edit mode
+  }
+  function tick() {
+    const now = performance.now();
+    sim.scan((now - last) / 1000);
+    last = now;
+    refresh();
+  }
+  $('#runbtn').addEventListener('click', () => (running ? stop() : start()));
+
+  function refresh() {
+    drawing.update(sim, running);
+    const rb = $('#runbtn');
+    rb.textContent = running ? 'Stop' : 'Run';
+    rb.classList.toggle('is-running', running);
+    document.body.classList.toggle('running', running);
+    const shorts = [...sim.view.shorts].map((i) => i + 1);
+    const st = $('#status');
+    st.textContent = !running ? 'Edit mode. Tap Run to power the circuit.'
+      : shorts.length ? `SHORT CIRCUIT on rung ${shorts.join(', ')}` : 'Running';
+    st.classList.toggle('bad', running && shorts.length > 0);
+    $('#scan').textContent = running ? `scan ${sim.scans}` : '';
+    updateStation();
+  }
+
+  /* ---------- operator inputs ---------- */
+  const held = new Map();                    // pointerId -> label being held
+  function press(label, on) {
+    if (!running) return;
+    sim.s.inputs[label] = on;
+    tick();
+  }
+  function releaseAll() {
+    held.clear();
+    if (sim) sim.s.inputs = {};
+  }
+  function toggleSS(label) {
+    if (!running) return;
+    sim.s.switches[label] = !sim.s.switches[label];
+    tick();
+  }
+  function toggleOL(label) {
+    if (!running) return;
+    sim.s.tripped[label] = !sim.s.tripped[label];
+    tick();
+  }
+  function holdable(el, getLabel) {
+    el.addEventListener('pointerdown', (e) => {
+      const lab = getLabel(e);
+      if (!lab || !running) return;
+      e.preventDefault();
+      held.set(e.pointerId, lab);
+      try { el.setPointerCapture(e.pointerId); } catch { /* ok */ }
+      press(lab, true);
+    });
+    const up = (e) => {
+      const lab = held.get(e.pointerId);
+      if (lab == null) return;
+      held.delete(e.pointerId);
+      if (![...held.values()].includes(lab)) press(lab, false);
+    };
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => el.addEventListener(t, up));
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+  // Release everything if the app loses focus (so a button can't get stuck)
+  window.addEventListener('blur', () => { releaseAll(); if (running) tick(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseAll(); if (running) tick(); } });
+
+  // Tapping symbols on the ladder itself
+  holdable(svg, (e) => {
+    const g = e.target.closest('.dev[data-input="pb"]');
+    return g ? g.dataset.label : null;
+  });
+  svg.addEventListener('click', (e) => {
+    if (!running) return editor.tap(e.target);           // edit mode: select things
+    const g = e.target.closest('.dev[data-input="ol"],.dev[data-input="ss"]');
+    if (g) (g.dataset.input === 'ol' ? toggleOL : toggleSS)(g.dataset.label);
+  });
+
+  /* ---------- operator station (big buttons, lights, coil status) ---------- */
+  function buildStation() {
+    const devs = LS.allDevices(circuit).map((d) => d.el);
+    // One station control per label. If a button has several contact blocks,
+    // use the one with a nameplate (or the NO block) for its colour and name.
+    const uniq = (arr) => {
+      const m = new Map();
+      for (const e of arr) {
+        const cur = m.get(e.label);
+        if (!cur || (!cur.tag && e.tag) || (!cur.tag && !e.tag && cur.type === 'PB_NC' && e.type === 'PB_NO')) m.set(e.label, e);
+      }
+      return [...m.values()];
+    };
+    const pbs = uniq(devs.filter((e) => LS.DEVICES[e.type].input === 'pb' && e.label));
+    const sss = uniq(devs.filter((e) => e.type === 'SS' && e.label));
+    const tons = uniq(devs.filter((e) => e.type === 'TON' && e.label));
+    const ols = uniq(devs.filter((e) => e.type === 'OL' && e.label));
+    const lamps = devs.filter((e) => e.type === 'LIGHT');
+    const coils = uniq(devs.filter((e) => e.type === 'COIL' && e.label));
+    const E = LS.esc;
+
+    station.innerHTML =
+      `<h2>Operator station</h2>` +
+      `<div class="ops">` +
+      pbs.map((e) => {
+        const col = e.color || (e.type === 'PB_NC' ? 'red' : 'green');
+        return `<div class="op"><button class="pb ${E(col)}" data-pb="${E(e.label)}" aria-label="${E(e.label)}, press and hold"><span></span></button>` +
+          `<div class="tag">${E(e.tag || e.label)}</div><div class="sub">${E(e.label)}</div></div>`;
+      }).join('') +
+      sss.map((e) => `<div class="op"><button class="ssw" data-ss="${E(e.label)}" role="switch" aria-checked="false" aria-label="${E(e.label)} selector switch">` +
+        `<span class="pos">OFF</span><span class="pos on">ON</span><i></i></button>` +
+        `<div class="tag">${E(e.tag || e.label)}</div><div class="sub">${E(e.label)}</div></div>`).join('') +
+      lamps.map((e) => `<div class="op"><span class="lamp-i" data-lamp="${E(e.id)}" data-color="${E(e.color || 'R')}"></span>` +
+        `<div class="tag">${E(e.tag || e.label)}</div><div class="sub">${E(e.label)}</div></div>`).join('') +
+      ols.map((e) => `<div class="op olop"><button class="olbtn" data-ol="${E(e.label)}">Trip</button>` +
+        `<div class="tag">${E(e.label)}</div><div class="sub">overload</div></div>`).join('') +
+      `</div>` +
+      (coils.length || tons.length ? `<div class="coils">` + coils.map((e) =>
+        `<span class="coilst" data-coil="${E(e.label)}"><i></i>${E(e.label)}</span>`).join('') +
+        tons.map((e) => `<span class="coilst tmr" data-coil="${E(e.label)}" data-tmr="${E(e.label)}"><i></i>${E(e.label)} <b>0.0 s</b><u></u></span>`).join('') +
+        `</div>` : '');
+
+    station.querySelectorAll('[data-pb]').forEach((b) => {
+      holdable(b, () => b.dataset.pb);
+      b.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); press(b.dataset.pb, true); } });
+      b.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') press(b.dataset.pb, false); });
+    });
+    station.querySelectorAll('[data-ol]').forEach((b) => b.addEventListener('click', () => toggleOL(b.dataset.ol)));
+    station.querySelectorAll('[data-ss]').forEach((b) => b.addEventListener('click', () => toggleSS(b.dataset.ss)));
+  }
+
+  function updateStation() {
+    const s = sim.s, v = sim.view;
+    station.classList.toggle('live', running);
+    station.querySelectorAll('[data-pb]').forEach((b) => { b.classList.toggle('down', running && !!s.inputs[b.dataset.pb]); b.disabled = !running; });
+    station.querySelectorAll('[data-lamp]').forEach((l) => l.classList.toggle('lit', running && !!v.on[l.dataset.lamp]));
+    station.querySelectorAll('[data-ol]').forEach((b) => {
+      const t = running && !!s.tripped[b.dataset.ol];
+      b.textContent = t ? 'Reset' : 'Trip';
+      b.classList.toggle('tripped', t);
+      b.disabled = !running;
+    });
+    station.querySelectorAll('[data-ss]').forEach((b) => {
+      const on = running && !!s.switches[b.dataset.ss];
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-checked', on);
+      b.disabled = !running;
+    });
+    station.querySelectorAll('[data-tmr]').forEach((c) => {
+      const t = running && s.timers[c.dataset.tmr];
+      const pre = t ? t.pre : 0, acc = t ? t.acc : 0;
+      c.querySelector('b').textContent = `${acc.toFixed(1)} s`;
+      c.querySelector('u').style.width = pre ? `${(100 * acc / pre).toFixed(1)}%` : '0';
+    });
+    station.querySelectorAll('[data-coil]').forEach((c) => {
+      const on = running && !!s.coils[c.dataset.coil];
+      c.classList.toggle('on', on);
+      c.title = on ? 'energized' : 'de-energized';
+    });
+  }
+
+  function showChecks() {
+    const list = LS.check(circuit);
+    $('#checks').innerHTML = list.length
+      ? list.map((t) => `<li class="warn">${LS.esc(t)}</li>`).join('')
+      : '<li class="ok">No problems found. Every contact has a matching coil.</li>';
+  }
+
+  // Keep page content clear of the phone's bottom bar, however tall it gets
+  const barRO = new ResizeObserver(() => {
+    document.body.style.setProperty('--barh', station.offsetHeight + 'px');
+    document.body.style.setProperty('--edh', $('#editor').offsetHeight + 'px');
+  });
+  barRO.observe(station);
+  barRO.observe($('#editor'));
+
+  /* ---------- examples menu ---------- */
+  const exSel = $('#examples');
+  exSel.innerHTML = '<option value="">Load an example…</option>' +
+    LS.EXAMPLES.map((x) => `<option value="${x.id}"${x.soon ? ' disabled' : ''}>${LS.esc(x.title)}</option>`).join('');
+  exSel.addEventListener('change', () => {
+    const ex = LS.EXAMPLES.find((x) => x.id === exSel.value);
+    exSel.value = '';
+    if (!ex || !ex.build) return;
+    if (running) { running = false; stopTimer(); releaseAll(); }
+    editor.sel = null; editor.ins = null;
+    app.replace(Object.assign(ex.build(), { example: ex.id }));   // Undo brings your circuit back
+  });
+
+  /* ---------- My circuits window ---------- */
+  const files = new LS.Files(app, $('#files'));
+  $('#filesbtn').addEventListener('click', () => files.open());
+
+  /* ---------- start up: your last circuit, or example 1 ---------- */
+  try {
+    const saved = JSON.parse(store.get('circuit', 'null'));
+    if (saved) circuit = LS.sanitizeKeepIds(saved);
+  } catch { /* ignore a damaged save */ }
+  if (!circuit) circuit = Object.assign(LS.EXAMPLES[0].build(), { example: 'ex1' });
+  app.redraw();
+  window.LadderLab = { get sim() { return sim; }, get circuit() { return circuit; }, app, editor, files, start, stop }; // for testing
+}

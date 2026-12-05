@@ -1,0 +1,292 @@
+/* editor.js — the edit panel and everything you can do to a circuit
+   while it is stopped: select, insert, move, branch, label, delete.
+
+   The editor never changes the circuit directly. It calls app.edit(fn),
+   which saves an undo step, runs fn, tidies up, redraws and autosaves. */
+(function (LS) {
+  const E = LS.esc;
+
+  // Symbols offered in the palette
+  LS.PALETTE = [
+    { type: 'NO', name: 'NO contact' },
+    { type: 'NC', name: 'NC contact' },
+    { type: 'PB_NO', name: 'Push button NO (start)' },
+    { type: 'PB_NC', name: 'Push button NC (stop)' },
+    { type: 'SS', name: 'Selector switch (OFF/ON)' },
+    { type: 'OL', name: 'Overload (OL) contact' },
+    { type: 'COIL', name: 'Coil (M or CR)' },
+    { type: 'LIGHT', name: 'Pilot light' },
+    { type: 'TON', name: 'On-delay timer (TON)' },
+    { type: 'TNO', name: 'Timed NO (NOTC)' },
+    { type: 'TNC', name: 'Timed NC (NCTO)' }
+  ];
+  const PB_COLORS = ['green', 'red', 'black', 'amber', 'blue'];
+  const LENS = { R: 'Red', G: 'Green', A: 'Amber', B: 'Blue', W: 'White' };
+
+  LS.Editor = class {
+    constructor(app, panel) {
+      this.app = app;
+      this.panel = panel;
+      this.sel = null;   // {kind:'items', ids:[...]} | {kind:'rung', id}
+      this.ins = null;   // {ref, index} where the next symbol goes
+      panel.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-act]');
+        if (b && !b.disabled) this.act(b.dataset.act, b.dataset.v);
+      });
+      panel.addEventListener('focusin', (e) => { if (e.target.matches('input')) this.app.snapshot(); });
+      panel.addEventListener('input', (e) => this.field(e.target));
+      panel.addEventListener('change', (e) => { if (e.target.matches('select')) this.field(e.target); });
+      panel.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input')) e.target.blur(); });
+    }
+
+    get c() { return this.app.circuit; }
+
+    /* ---------- what is selected ---------- */
+    selected() {                               // the selected run of items, still valid?
+      if (!this.sel || this.sel.kind !== 'items') return null;
+      const first = LS.locate(this.c, this.sel.ids[0]);
+      if (!first) return null;
+      const n = this.sel.ids.length;
+      const items = first.arr.slice(first.index, first.index + n);
+      if (items.length !== n || items.some((it, k) => it.id !== this.sel.ids[k])) return null;
+      return { ...first, n, items };
+    }
+    selectedRung() {
+      if (!this.sel || this.sel.kind !== 'rung') return null;
+      const i = this.c.rungs.findIndex((r) => r.id === this.sel.id);
+      return i < 0 ? null : { i, rung: this.c.rungs[i] };
+    }
+    drawOpts() {
+      const s = this.selected(), r = this.selectedRung();
+      return { editing: true, sel: new Set(s ? LS.deviceIds(s.items) : []), rung: r ? r.rung.id : null };
+    }
+    validate() {
+      if (this.sel && !this.selected() && !this.selectedRung()) this.sel = null;
+      if (this.ins && !LS.seriesOf(this.c, this.ins.ref)) this.ins = null;
+    }
+    clear() { this.sel = null; this.ins = null; this.app.redraw(); }
+
+    /* ---------- taps on the drawing (edit mode only) ---------- */
+    tap(target) {
+      const dev = target.closest('.dev'), slot = target.closest('.slot'), rn = target.closest('.rnhit');
+      if (dev) {
+        const same = this.sel && this.sel.kind === 'items' && this.sel.ids.length === 1 && this.sel.ids[0] === dev.dataset.id;
+        this.sel = same ? null : { kind: 'items', ids: [dev.dataset.id] };
+        this.ins = null;
+      } else if (slot) {
+        this.sel = null;
+        this.ins = { ref: JSON.parse(slot.dataset.ref), index: 0, slot: true };
+      } else if (rn) {
+        const same = this.sel && this.sel.kind === 'rung' && this.sel.id === rn.dataset.rung;
+        this.sel = same ? null : { kind: 'rung', id: rn.dataset.rung };
+        this.ins = null;
+      } else {
+        this.sel = null; this.ins = null;
+      }
+      this.app.redraw();
+    }
+
+    /* ---------- default labels for new symbols ---------- */
+    defaults(type) {
+      const used = new Set(LS.allDevices(this.c).map((d) => d.el.label));
+      const next = (p) => { let n = 1; while (used.has(p + n)) n++; return p + n; };
+      const coils = LS.allDevices(this.c).filter((d) => LS.DEVICES[d.el.type].coil && d.el.label).map((d) => d.el.label);
+      const timers = LS.allDevices(this.c).filter((d) => d.el.type === 'TON' && d.el.label).map((d) => d.el.label);
+      switch (type) {
+        case 'COIL': return { label: next('CR') };
+        case 'TON': return { label: next('TR'), preset: 5 };
+        case 'TNO': case 'TNC': return { label: timers.length ? timers[timers.length - 1] : '' };
+        case 'SS': return { label: next('SS'), tag: '' };
+        case 'LIGHT': return { label: next('PL'), color: 'R', tag: '' };
+        case 'PB_NO': return { label: used.has('PB-START') ? next('PB') : 'PB-START', color: 'green', tag: '' };
+        case 'PB_NC': return { label: used.has('PB-STOP') ? next('PB') : 'PB-STOP', color: 'red', tag: '' };
+        case 'OL': return { label: next('OL') };
+        default: return { label: coils.length ? coils[coils.length - 1] : '' };
+      }
+    }
+
+    /* ---------- buttons ---------- */
+    act(a, v) {
+      const app = this.app, s = this.selected(), r = this.selectedRung();
+      switch (a) {
+        case 'undo': this.sel = null; this.ins = null; return app.undo();
+        case 'redo': this.sel = null; this.ins = null; return app.redo();
+        case 'new':
+          this.sel = null;
+          app.newCircuit();
+          this.ins = { ref: { rung: this.c.rungs[0].id }, index: 0, slot: true };
+          return app.redraw();
+        case 'add-rung': {
+          const nr = LS.rung([]);
+          app.edit((c) => c.rungs.splice(r ? r.i + 1 : c.rungs.length, 0, nr));
+          this.sel = null; this.ins = { ref: { rung: nr.id }, index: 0, slot: true };
+          return app.redraw();
+        }
+        case 'cancel': this.ins = null; return app.redraw();
+        case 'deselect': return this.clear();
+
+        case 'ins-left': if (s) this.ins = { ref: s.ref, index: s.index }; return app.redraw();
+        case 'ins-right': if (s) this.ins = { ref: s.ref, index: s.index + s.n }; return app.redraw();
+        case 'place': {
+          const ins = this.ins; if (!ins) return;
+          const el = LS.el(v, '', this.defaults(v));
+          app.edit((c) => { const arr = LS.seriesOf(c, ins.ref); if (arr) arr.splice(Math.min(ins.index, arr.length), 0, el); });
+          this.ins = null; this.sel = { kind: 'items', ids: [el.id] };
+          return app.redraw();
+        }
+        case 'del':
+          if (s) app.edit(() => s.arr.splice(s.index, s.n));
+          this.sel = null; return app.redraw();
+        case 'move-l': case 'move-r': {
+          if (!s) return;
+          const to = a === 'move-l' ? s.index - 1 : s.index + 1;
+          if (to < 0 || to + s.n > s.arr.length) return;
+          app.edit(() => { const it = s.arr.splice(s.index, s.n); s.arr.splice(to, 0, ...it); });
+          return app.redraw();
+        }
+        case 'ext-l': if (s && s.index > 0) this.sel.ids.unshift(s.arr[s.index - 1].id); return app.redraw();
+        case 'ext-r': if (s && s.index + s.n < s.arr.length) this.sel.ids.push(s.arr[s.index + s.n].id); return app.redraw();
+        case 'branch': {
+          if (!s) return;
+          const p = LS.par([], []);
+          app.edit(() => { p.branches[0] = s.arr.splice(s.index, s.n, p); });
+          this.sel = null; this.ins = { ref: { par: p.id, b: 1 }, index: 0, slot: true };
+          return app.redraw();
+        }
+        case 'add-branch': {
+          if (!s || !s.ref.par) return;
+          const pid = s.ref.par; let b = 0;
+          app.edit((c) => { const p = LS.locate(c, pid).item; p.branches.push([]); b = p.branches.length - 1; });
+          this.sel = null; this.ins = { ref: { par: pid, b }, index: 0, slot: true };
+          return app.redraw();
+        }
+        case 'sel-block': if (s && s.ref.par) this.sel = { kind: 'items', ids: [s.ref.par] }; return app.redraw();
+        case 'rm-branch': {
+          const ref = this.ins && this.ins.ref; if (!ref || !ref.par) return;
+          app.edit((c) => { const p = LS.locate(c, ref.par); if (p) p.item.branches.splice(ref.b, 1); });
+          this.ins = null; return app.redraw();
+        }
+        case 'label': {
+          if (!s) return;
+          app.edit(() => { s.items[0].label = v; });
+          return app.redraw();
+        }
+        case 'rung-up': case 'rung-down': {
+          if (!r) return;
+          const to = a === 'rung-up' ? r.i - 1 : r.i + 1;
+          if (to < 0 || to >= this.c.rungs.length) return;
+          app.edit((c) => { const [x] = c.rungs.splice(r.i, 1); c.rungs.splice(to, 0, x); });
+          return app.redraw();
+        }
+        case 'rung-above': case 'rung-below': {
+          if (!r) return;
+          const nr = LS.rung([]);
+          app.edit((c) => c.rungs.splice(a === 'rung-above' ? r.i : r.i + 1, 0, nr));
+          this.sel = null; this.ins = { ref: { rung: nr.id }, index: 0, slot: true };
+          return app.redraw();
+        }
+        case 'rung-del':
+          if (!r) return;
+          app.edit((c) => { c.rungs.splice(r.i, 1); if (!c.rungs.length) c.rungs.push(LS.rung([])); });
+          this.sel = null; return app.redraw();
+      }
+    }
+
+    /* ---------- typing in fields (one undo step per field visit) ---------- */
+    field(f) {
+      const s = this.selected(), r = this.selectedRung(), el = s && s.n === 1 ? s.items[0] : null;
+      const id = f.id;
+      if (id === 'ed-name') this.c.name = f.value;
+      else if (id === 'ed-comment' && r) r.rung.comment = f.value;
+      else if (!el) return;
+      else if (id === 'ed-label') {
+        const v = f.value.toUpperCase().replace(/\s+/g, '-').slice(0, 14);
+        if (v !== f.value) f.value = v;
+        el.label = v;
+      }
+      else if (id === 'ed-tag') el.tag = f.value.toUpperCase().slice(0, 12);
+      else if (id === 'ed-preset') { const v = parseFloat(f.value); el.preset = isFinite(v) ? Math.min(3600, Math.max(0, v)) : 0; }
+      else if (id === 'ed-color') el.color = f.value;
+      else if (id === 'ed-type') {
+        this.app.snapshot();
+        el.type = f.value;
+        const d = this.defaults(f.value);
+        if (d.color && !el.color) el.color = d.color;
+        if (f.value === 'TON' && el.preset == null) el.preset = 5;
+        this.app.touched(true);
+        return;
+      }
+      this.app.touched(false);
+    }
+
+    /* ---------- the panel ---------- */
+    renderPanel() {
+      this.validate();
+      const app = this.app, s = this.selected(), r = this.selectedRung();
+      const btn = (act, label, dis, cls) =>
+        `<button type="button" class="eb${cls ? ' ' + cls : ''}" data-act="${act}"${dis ? ' disabled' : ''}>${label}</button>`;
+
+      let h = `<div class="edbar">` +
+        btn('undo', 'Undo', !app.canUndo()) + btn('redo', 'Redo', !app.canRedo()) +
+        btn('add-rung', r ? 'Rung below' : 'Add rung') + btn('new', 'New circuit') + `</div>`;
+
+      if (this.ins) {
+        const where = this.ins.slot ? 'Pick a symbol to place here.'
+          : s ? `Pick a symbol to insert ${this.ins.index <= s.index ? 'left' : 'right'} of ${E(s.items[0].label || 'the selection')}.` : 'Pick a symbol.';
+        h += `<p class="edmsg">${where}</p><div class="palette">` +
+          LS.PALETTE.map((p) => `<button type="button" class="pal" data-act="place" data-v="${p.type}">` +
+            `${LS.icon(p.type, p.type === 'LIGHT' ? 'R' : '')}<span>${p.name}</span></button>`).join('') +
+          `</div><div class="edrow">` + btn('cancel', 'Cancel') +
+          (this.ins.slot && this.ins.ref.par ? btn('rm-branch', 'Remove this empty branch', false, 'warn') : '') + `</div>`;
+      } else if (s && s.n === 1 && s.items[0].type !== 'PAR') {
+        const el = s.items[0], d = LS.DEVICES[el.type];
+        const want = d.ref === 'timer' ? (x) => x.el.type === 'TON' : (x) => LS.DEVICES[x.el.type].coil;
+        const coils = [...new Set(LS.allDevices(this.c).filter((x) => want(x) && x.el.label).map((x) => x.el.label))];
+        h += `<p class="edmsg"><b>${E(el.label || 'No label')}</b> · ${E(d.name)} · rung ${s.rung + 1}</p>`;
+        if (d.ref && coils.length)
+          h += `<div class="chips"><span>Follows ${d.ref === 'timer' ? 'timer' : 'coil'}:</span>` + coils.map((c) =>
+            `<button type="button" class="chip${c === el.label ? ' on' : ''}" data-act="label" data-v="${E(c)}">${E(c)}</button>`).join('') + `</div>`;
+        h += this.itemButtons(s, btn);
+        h += `<div class="fields"><label>Label <input id="ed-label" value="${E(el.label)}" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>`;
+        h += `<label>Symbol <select id="ed-type">` + LS.PALETTE.map((p) =>
+          `<option value="${p.type}"${p.type === el.type ? ' selected' : ''}>${p.name}</option>`).join('') + `</select></label>`;
+        if (el.type === 'TON')
+          h += `<label>Preset (seconds) <input id="ed-preset" type="number" inputmode="decimal" min="0.1" max="3600" step="0.1" value="${E(el.preset ?? 5)}"></label>`;
+        if (el.type === 'SS')
+          h += `<label>Nameplate <input id="ed-tag" value="${E(el.tag || '')}" maxlength="12" placeholder="e.g. AUTO" autocomplete="off" autocapitalize="characters"></label>`;
+        if (el.type === 'PB_NO' || el.type === 'PB_NC' || el.type === 'LIGHT') {
+          h += `<label>Nameplate <input id="ed-tag" value="${E(el.tag || '')}" maxlength="12" placeholder="e.g. START" autocomplete="off" autocapitalize="characters"></label>`;
+          const opts = el.type === 'LIGHT' ? Object.entries(LENS) : PB_COLORS.map((c) => [c, c[0].toUpperCase() + c.slice(1)]);
+          h += `<label>${el.type === 'LIGHT' ? 'Lens' : 'Button'} color <select id="ed-color">` +
+            opts.map(([v, n]) => `<option value="${v}"${v === el.color ? ' selected' : ''}>${n}</option>`).join('') + `</select></label>`;
+        }
+        h += `</div>`;
+      } else if (s) {
+        const what = s.n === 1 ? 'Parallel block' : `${s.n} items`;
+        h += `<p class="edmsg"><b>${what}</b> selected on rung ${s.rung + 1}.</p>` + this.itemButtons(s, btn);
+      } else if (r) {
+        h += `<p class="edmsg"><b>Rung ${r.i + 1}</b> selected.</p>` +
+          `<div class="fields"><label class="wide">Comment <input id="ed-comment" value="${E(r.rung.comment)}" maxlength="60" placeholder="What this rung does" autocomplete="off"></label></div>` +
+          `<div class="edgrid">` +
+          btn('rung-up', 'Move up', r.i === 0) + btn('rung-down', 'Move down', r.i === this.c.rungs.length - 1) +
+          btn('rung-above', 'Insert rung above') + btn('rung-below', 'Insert rung below') +
+          btn('rung-del', 'Delete rung', false, 'warn') + btn('deselect', 'Done') + `</div>`;
+      } else {
+        h += `<p class="edmsg">Tap a symbol to change it, a <b>+</b> to add one, or a rung number to move or delete that rung.</p>` +
+          `<div class="fields"><label class="wide">Circuit name <input id="ed-name" value="${E(this.c.name)}" maxlength="50" autocomplete="off"></label></div>`;
+      }
+      this.panel.innerHTML = h;
+    }
+
+    itemButtons(s, btn) {
+      const inPar = !!s.ref.par;
+      return `<div class="edgrid">` +
+        btn('ins-left', 'Insert left') + btn('ins-right', 'Insert right') +
+        btn('move-l', 'Move left', s.index === 0) + btn('move-r', 'Move right', s.index + s.n >= s.arr.length) +
+        btn('branch', 'Branch around', false, 'key') +
+        btn('ext-l', 'Select more ←', s.index === 0) + btn('ext-r', 'Select more →', s.index + s.n >= s.arr.length) +
+        (inPar ? btn('add-branch', 'Add another branch') + btn('sel-block', 'Select whole block') : '') +
+        btn('del', 'Delete', false, 'warn') + btn('deselect', 'Done') + `</div>`;
+    }
+  };
+})(window.LS = window.LS || {});
