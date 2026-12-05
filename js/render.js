@@ -75,6 +75,8 @@
     TON: (p, cx, y) => leads(p, 17) + `<circle class="coil" cx="${cx}" cy="${y}" r="17"/>` +
       `<text class="tontext" x="${cx}" y="${y + 4}" text-anchor="middle">TON</text>` +
       `<text class="tval" x="${cx}" y="${y + 31}" text-anchor="middle">${fmt(+p.el.preset || 0)} s</text>`,
+    DET: (p, cx, y) => leads(p, 19) + `<rect class="coil det" x="${cx - 19}" y="${y - 12}" width="38" height="24" rx="3"/>` +
+      `<text class="tontext" x="${cx}" y="${y + 4}" text-anchor="middle">DET</text>`,
     LIGHT: (p, cx, y) => {
       let rays = '';
       for (const [dx, dy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]])

@@ -19,6 +19,7 @@
     ? (el.pos === 'closed' ? s.gate.pos <= 0.001 : s.gate.pos >= 0.999)
     : !!s.field[el.label];
   const manual = (el, s) => !!s.field[el.label];
+  const detCall = (el, s) => !!(s.det && s.det[el.label] && s.det[el.label].call);
   const sensor = (name, kind, sense, nc) => ({ name, kind: 'contact', input: 'field', sensor: kind, sense, nc,
     conducts: (el, s) => (nc ? !sense(el, s) : !!sense(el, s)) });
 
@@ -54,12 +55,15 @@
     LS_NC: sensor('Limit switch NC', 'limit', atLimit, true),
     PE_NO: sensor('Photo-eye NO (closes when beam blocked)', 'eye', manual, false),
     PE_NC: sensor('Photo-eye NC (opens when beam blocked)', 'eye', manual, true),
-    LD_NO: sensor('Loop detector NO (closes with a car on the loop)', 'loop', manual, false),
-    LD_NC: sensor('Loop detector NC (opens with a car on the loop)', 'loop', manual, true),
+    // Loop detector output contacts: follow the detector channel with the same label (loops.js)
+    LD_NO: sensor('Loop detector NO (closes with a car on the loop)', 'loop', detCall, false),
+    LD_NC: sensor('Loop detector NC (opens with a car on the loop)', 'loop', detCall, true),
 
     // Loads: they energize when one side is hot and the other reaches L2
     COIL:  { name: 'Coil', kind: 'load', coil: true },
     TON:   { name: 'On-delay timer (TON)', kind: 'load', coil: true },
-    LIGHT: { name: 'Pilot light', kind: 'load' }
+    LIGHT: { name: 'Pilot light', kind: 'load' },
+    // Power for an external plug-in loop detector (same label as its LD contacts)
+    DET:   { name: 'Loop detector power (external)', kind: 'load' }
   };
 })(window.LS = window.LS || {});

@@ -468,3 +468,15 @@ body:not(.running) .gbtns { display: none; }
 .pnote { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); text-align: center; }
 .lad .ctrlv { font: 600 11px Inter, sans-serif; fill: var(--muted); }
 @media (max-width: 900px) { .pwr { max-width: 330px; } }
+.yard .lf-open .lwire, .yard .lf-short .lwire { stroke: #dc2626; }
+.yard .lbreak { fill: none; stroke: #dc2626; stroke-width: 2; }
+.dets { display: grid; gap: 4px; margin-top: 8px; font-size: 13px; }
+.dstat { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 4px 8px; border-radius: 8px; background: rgba(0,0,0,.05); }
+.dstat i { width: 10px; height: 10px; border-radius: 50%; background: var(--dim); }
+.dstat.call i { background: #d97706; box-shadow: 0 0 6px #d97706; }
+.dstat .dinfo { color: var(--muted); }
+.dstat .dout { margin-left: auto; font-weight: 700; }
+.dstat.bad .dout { color: #dc2626; }
+.detbox { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+.chk { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 99px; border: 1px solid var(--line); font-size: 14px; cursor: pointer; }
+.chk input { width: 18px; height: 18px; margin: 0; }

@@ -47,6 +47,19 @@
     if (c.id) out.id = String(c.id).slice(0, 40);
     if (c.fuseFault === 'blown') out.fuseFault = 'blown';
     if (+c.gateTravel >= 1 && +c.gateTravel <= 120) out.gateTravel = +c.gateTravel;
+    if (c.detectors && typeof c.detectors === 'object') {
+      out.detectors = {};
+      Object.entries(c.detectors).slice(0, 20).forEach(([lab, d]) => {
+        if (!d || typeof d !== 'object') return;
+        const loops = (Array.isArray(d.loops) ? d.loops : []).filter((n) => LS.LOOP_NAMES.includes(n));
+        const lf = {};
+        Object.entries(d.loopFaults || {}).forEach(([n, f]) => { if (LS.LOOP_NAMES.includes(n) && (f === 'open' || f === 'short')) lf[n] = f; });
+        out.detectors[String(lab).toUpperCase().slice(0, 14)] = {
+          loops: [...new Set(loops)], wiring: d.wiring === 'parallel' ? 'parallel' : 'series',
+          fail: d.fail === 'safe' ? 'safe' : 'secure', loopFaults: lf
+        };
+      });
+    }
     if (c.power && LS.POWER_TYPES[c.power.type]) {
       out.power = { type: c.power.type, ctrl: +c.power.ctrl === 24 ? 24 : 120 };
       if (LS.powerFaults(c.power.type).some((x) => x[0] === c.power.fault)) out.power.fault = c.power.fault;

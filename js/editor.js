@@ -24,7 +24,8 @@
     { type: 'PE_NO', name: 'Photo-eye NO (blocked = closed)' },
     { type: 'PE_NC', name: 'Photo-eye NC (blocked = open)' },
     { type: 'LD_NO', name: 'Loop detector NO (car = closed)' },
-    { type: 'LD_NC', name: 'Loop detector NC (car = open)' }
+    { type: 'LD_NC', name: 'Loop detector NC (car = open)' },
+    { type: 'DET', name: 'Loop detector power (external)' }
   ];
   const PB_COLORS = ['green', 'red', 'black', 'amber', 'blue'];
   const LENS = { R: 'Red', G: 'Green', A: 'Amber', B: 'Blue', W: 'White' };
@@ -117,6 +118,10 @@
             : !used.has('LS-CLOSE') ? { label: 'LS-CLOSE', pos: 'closed' } : { label: next('LS-'), pos: 'open' };
         case 'PE_NO': case 'PE_NC': return { label: used.has('PE-1') ? next('PE-') : 'PE-1' };
         case 'LD_NO': case 'LD_NC': return { label: used.has('LD-EXIT') ? next('LD-') : 'LD-EXIT' };
+        case 'DET': {
+          const lds = LS.allDevices(this.c).filter((d) => d.el.type.startsWith('LD_') && d.el.label).map((d) => d.el.label);
+          return { label: lds.length ? lds[lds.length - 1] : 'LD-1' };
+        }
         default: return { label: coils.length ? coils[coils.length - 1] : '' };
       }
     }
@@ -234,6 +239,20 @@
         if (v !== f.value) f.value = v;
         el.label = v;
       }
+      else if (id.startsWith('ed-d')) {          // loop detector settings
+        const d = this.detCfg(el.label);
+        if (id.startsWith('ed-dloop-')) {
+          const n = id.slice(9);
+          d.loops = d.loops.filter((x) => x !== n);
+          if (f.checked) d.loops = LS.LOOP_NAMES.filter((x) => x === n || d.loops.includes(x));
+          if (!d.loops.length) d.loops = [n];       // a detector needs at least one loop
+        }
+        else if (id === 'ed-dwire') d.wiring = f.value;
+        else if (id === 'ed-dfail') d.fail = f.value;
+        else if (id.startsWith('ed-dlf-')) { const n = id.slice(7); if (f.value) d.loopFaults[n] = f.value; else delete d.loopFaults[n]; }
+        this.app.touched(true);
+        return;
+      }
       else if (id === 'ed-tag') el.tag = f.value.toUpperCase().slice(0, 12);
       else if (id === 'ed-fault') { if (f.value) el.fault = f.value; else delete el.fault; }
       else if (id === 'ed-preset') { const v = parseFloat(f.value); el.preset = isFinite(v) ? Math.min(3600, Math.max(0, v)) : 0; }
@@ -314,6 +333,7 @@
         }
         h += this.faultField('ed-fault', el.type, el.fault);
         h += `</div>`;
+        if (/^(LD_NO|LD_NC|DET)$/.test(el.type) && el.label) h += this.detFields(el.label);
       } else if (s) {
         const what = s.n === 1 ? 'Parallel block' : `${s.n} items`;
         h += `<p class="edmsg"><b>${what}</b> selected on rung ${s.rung + 1}.</p>` + this.itemButtons(s, btn);
@@ -330,6 +350,36 @@
           this.powerFields() + `</div>`;
       }
       this.panel.innerHTML = h;
+    }
+
+    // Settings of the loop detector channel with this label (stored on the circuit)
+    detCfg(label) {
+      const cur = LS.detectorsOf(this.c)[label];
+      if (!this.c.detectors) this.c.detectors = {};
+      const d = this.c.detectors[label] || (this.c.detectors[label] = {
+        loops: [...cur.loops], wiring: cur.wiring, fail: cur.fail, loopFaults: { ...cur.loopFaults } });
+      if (!d.loopFaults) d.loopFaults = {};
+      if (!d.loops) d.loops = [...cur.loops];
+      return d;
+    }
+    detFields(label) {
+      const d = LS.detectorsOf(this.c)[label];
+      if (!d) return '';
+      const opt = (v, n, cur) => `<option value="${v}"${v === cur ? ' selected' : ''}>${E(n)}</option>`;
+      let h = `<div class="detbox"><p class="edmsg"><b>Detector ${E(label)}</b> · ${d.ext
+        ? 'external plug-in: powered by its DET rung'
+        : 'on-board: plugs into the operator board and runs on control power. Add a <b>DET</b> symbol with this label to make it an external detector.'}</p>` +
+        `<div class="chips"><span>Loops wired to it:</span>` + LS.LOOP_NAMES.map((n) =>
+          `<label class="chk" title="${E(LS.LOOP_INFO[n])}"><input type="checkbox" id="ed-dloop-${n}"${d.loops.includes(n) ? ' checked' : ''}> ${n}</label>`).join('') + `</div>` +
+        `<div class="fields">`;
+      if (d.loops.length > 1)
+        h += `<label>Loop wiring <select id="ed-dwire">${opt('series', 'Series', d.wiring)}${opt('parallel', 'Parallel', d.wiring)}</select></label>`;
+      h += `<label>If it faults or loses power <select id="ed-dfail">${opt('secure', 'Fail-secure (no call)', d.fail)}${opt('safe', 'Fail-safe (call: car present)', d.fail)}</select></label>`;
+      d.loops.forEach((n) => {
+        h += `<label>Loop ${n} practice fault <select id="ed-dlf-${n}">${opt('', 'None', d.loopFaults[n] || '')}` +
+          LS.LOOP_FAULTS.map(([k, t]) => opt(k, t, d.loopFaults[n])).join('') + `</select></label>`;
+      });
+      return h + `</div></div>`;
     }
 
     // Gate motor power (only when a coil moves a gate)

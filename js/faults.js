@@ -26,6 +26,7 @@
     TON: [['open', 'Open timer coil'], ['short', 'Shorted timer coil (blows the fuse)']],
     LIGHT: [['open', 'Burned-out bulb']],
     FUSE: [['blown', 'Blown fuse']],
+    DET: [['open', 'Detector failed (dead, no output)']],
     LS_NO: lim, LS_NC: lim, PE_NO: eye, PE_NC: eye, LD_NO: loop, LD_NC: loop
   };
   LS.faultsFor = (type) => LS.FAULTS_BY_TYPE[type] || [];

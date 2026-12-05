@@ -20,7 +20,7 @@
   }
 
   LS.Sim = class {
-    constructor(circuit, layout) { this.c = circuit; this.L = layout; this.faults = {}; this.reset(); }
+    constructor(circuit, layout) { this.c = circuit; this.L = layout; this.faults = {}; this.dets = LS.detectorsOf(circuit); this.reset(); }
 
     // Gate: a coil marked "opens gate" or "closes gate" moves it; limits follow it
     newGate() {
@@ -30,7 +30,7 @@
 
     reset() {
       // s = everything the operator or the circuit can change
-      this.s = { coils: {}, inputs: {}, tripped: {}, switches: {}, timers: {}, field: {}, gate: this.newGate(), power: { cbTripped: false, hum: 0 }, fuseBlown: false, shortRung: null };
+      this.s = { coils: {}, inputs: {}, tripped: {}, switches: {}, timers: {}, field: {}, det: {}, detPow: {}, gate: this.newGate(), power: { cbTripped: false, hum: 0 }, fuseBlown: false, shortRung: null };
       this.view = { hot: new Set(), closed: {}, act: {}, on: {}, shorts: new Set(), edges: [] };
       this.scans = 0;
     }
@@ -42,6 +42,10 @@
       const s = this.s, F = this.faults, hot = new Set([2]), closed = {}, act = {}, on = {}, shorts = new Set(), wrote = {};
       const supply = !s.power.cbTripped;              // breaker CB1 feeds the control transformer
       const fuse = supply && this.fuseOK();
+      // Loop detectors: an external one needs its DET rung powered (last scan); on-board runs on control power
+      for (const d of Object.values(this.dets))
+        s.det[d.label] = LS.detectorState(d, d.ext ? !!s.detPow[d.label] : fuse, (n) => !!s.field['L:' + n]);
+      const detOn = {};
       // A sensor fault is in the sensor itself, so every contact block with its label sees it
       const sf = {};
       for (const r of this.L.rungs) for (const e of r.edges)
@@ -92,6 +96,7 @@
           const ok = !short && f !== 'open' && f !== 'short' &&
             ((fromL1.has(e.a) && fromL2.has(e.b)) || (fromL1.has(e.b) && fromL2.has(e.a)));
           on[e.el.id] = ok;
+          if (e.el.type === 'DET' && e.el.label) detOn[e.el.label] = detOn[e.el.label] || ok;
           const lab = e.el.label;
           if (LS.DEVICES[e.el.type].coil && lab) {
             s.coils[lab] = (wrote[lab] ? s.coils[lab] : false) || ok;
@@ -106,6 +111,7 @@
           }
         }
       });
+      s.detPow = detOn;
       for (const k of Object.keys(s.coils)) if (!wrote[k]) delete s.coils[k];
       for (const k of Object.keys(s.timers)) if (!wrote[k]) delete s.timers[k];
 

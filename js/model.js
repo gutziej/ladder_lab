@@ -140,6 +140,10 @@
     ['open', 'close'].forEach((k) => {
       if (drives[k].size > 1) out.push(`More than one coil is set to ${k} the gate (${[...drives[k]].join(', ')}). Only ${[...drives[k]][0]} will move it.`);
     });
+    if (LS.detectorsOf) Object.values(LS.detectorsOf(c)).forEach((d) => {
+      Object.entries(d.loopFaults).forEach(([n, f]) => { if (d.loops.includes(n))
+        out.push(`Practice fault on loop ${n} (detector ${d.label}): ${f === 'open' ? 'broken loop wire' : 'shorted loop'}. Remove it in edit mode when you are done.`); });
+    });
     const pw = LS.powerOf && LS.powerOf(c);
     if (pw && pw.fault) out.push(`Practice fault in the motor power circuit: ${(LS.powerFaults(pw.type).find((x) => x[0] === pw.fault) || [, pw.fault])[1].toLowerCase()}. Remove it in edit mode when you are done.`);
     if (c.fuseFault === 'blown') out.push('Practice fault: fuse FU1 is blown. Remove it in edit mode when you are done.');

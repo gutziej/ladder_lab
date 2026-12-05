@@ -154,15 +154,57 @@
         ]
       }),
       steps: [
-        'Tap <b>Run</b>. Tap the <b>LD-EXIT</b> loop in the yard picture to park a car on it. The detector’s NO contact closes and MO opens the gate.',
+        'Tap <b>Run</b>. Tap the <b>EXIT</b> loop in the yard picture to park a car on it. Detector <b>LD-EXIT</b> (on-board) sees it, its NO contact closes and MO opens the gate.',
         'Tap the loop again to drive the car off. When the gate is fully open, <b>TR-AC</b> (auto-close) starts timing. At 10 s its timed contact closes and MC closes the gate.',
-        'While it is closing, park a car on LD-EXIT or block <b>PE-1</b>. MC drops and the gate reopens. The timer starts over once the way is clear, because an on-delay timer resets when it loses power.',
+        'While it is closing, park a car on EXIT or block <b>PE-1</b>. MC drops and the gate reopens. The timer starts over once the way is clear, because an on-delay timer resets when it loses power.',
         'Leave PE-1 blocked with the gate open. The timer never starts. That is how a person standing in the opening holds the gate open.',
         'Practice: set the fault <b>Detector stuck on a call</b> on LD-EXIT. The gate opens by itself and never closes. That is a common real call-out: check the detector’s presence LED and the loop wires.',
         'This one is a <b>208 V three-phase</b> motor with <b>24 VAC</b> control from transformer CT. The meter on the ladder now reads 24 V, not 120 V. In the power circuit, MC swaps L1 and L3 to reverse the motor.',
         'Try it without interlocks: delete the NC MO and NC MC contacts in edit mode, run, then press OPEN and CLOSE together. Both contactors pull in, L1 shorts to L3 through them, and breaker CB1 trips. That also kills the control transformer, so the whole ladder goes dead. Undo, run, and tap <b>Reset CB1</b>.',
         'Power fault: set <b>Lost phase L3</b>. MO pulls in, but the motor single-phases: it hums, the gate does not move, and OL1 trips after about 4 seconds.',
-        'Coming next: three loops in series or parallel, SCADA, and UL 325-style monitored safety devices.'
+        'Coming next: SCADA, and UL 325-style monitored safety devices. Example 6 has all three loops.'
+      ]
+    },
+    {
+      id: 'ex6',
+      title: '6. Three-loop gate: exit + reversing loops',
+      build: () => ({
+        name: 'Yard Gate 3: three loops',
+        gateTravel: 12,
+        power: { type: '1ph120', ctrl: 24 },
+        detectors: {
+          'LD-EXIT': { loops: ['EXIT'], wiring: 'series', fail: 'secure', loopFaults: {} },
+          'LD-REV': { loops: ['INREV', 'OUTREV'], wiring: 'series', fail: 'safe', loopFaults: {} }
+        },
+        rungs: [
+          R([
+            E('PB_NC', 'PB-STOP', { color: 'red', tag: 'STOP' }),
+            P(
+              [P([E('PB_NO', 'PB-OPEN', { color: 'green', tag: 'OPEN' })], [E('LD_NO', 'LD-EXIT')],
+                [E('PE_NO', 'PE-1'), E('LS_NC', 'LS-CLOSE', { pos: 'closed' })],
+                [E('LD_NO', 'LD-REV'), E('LS_NC', 'LS-CLOSE', { pos: 'closed' })], [E('NO', 'MO')]),
+                E('LS_NC', 'LS-OPEN', { pos: 'open' }), E('NC', 'MC'), E('COIL', 'MO', { drive: 'open' })],
+              [P([E('PB_NO', 'PB-CLOSE', { color: 'black', tag: 'CLOSE' })], [E('TNO', 'TR-AC')], [E('NO', 'MC')]),
+                E('LS_NC', 'LS-CLOSE', { pos: 'closed' }), E('PE_NC', 'PE-1'), E('LD_NC', 'LD-EXIT'), E('LD_NC', 'LD-REV'),
+                E('NC', 'MO'), E('COIL', 'MC', { drive: 'close' })]
+            ),
+            E('OL', 'OL1')
+          ], 'Exit loop opens. Reversing loops and eye hold it open and reverse it'),
+          R([E('LS_NO', 'LS-OPEN', { pos: 'open' }), E('PE_NC', 'PE-1'), E('LD_NC', 'LD-EXIT'), E('LD_NC', 'LD-REV'), E('TON', 'TR-AC', { preset: 10 })],
+            'Auto-close: times only while open and all loops and the eye are clear'),
+          R([E('DET', 'LD-REV')], 'External plug-in detector LD-REV, powered from X1–X2'),
+          R([E('LS_NO', 'LS-OPEN', { pos: 'open' }), E('LIGHT', 'PL1', { color: 'R', tag: 'GATE OPEN' })], 'Open limit light'),
+          R([E('LS_NO', 'LS-CLOSE', { pos: 'closed' }), E('LIGHT', 'PL2', { color: 'G', tag: 'CLOSED' })], 'Closed limit light')
+        ]
+      }),
+      steps: [
+        'Three loops: <b>EXIT</b> (inside, away from the gate) on the on-board detector <b>LD-EXIT</b>, and the two reversing loops <b>INREV</b> and <b>OUTREV</b> wired in <b>series</b> to one channel of the external detector <b>LD-REV</b>. The status lines under the yard show what each detector says.',
+        'Tap <b>Run</b>. Park a car on EXIT: the gate opens. Drive off: after 10 s it auto-closes.',
+        'While it closes, park a car on <b>OUTREV</b> (street side) or <b>INREV</b>. LD-REV calls, MC drops, and the gate reopens. Either loop works because both are on the same channel.',
+        'Series loops, broken wire: in edit mode tap an <b>LD-REV</b> contact and set <b>Loop INREV practice fault</b> to <b>Broken loop wire</b>. Run. The whole channel faults. LD-REV is set <b>fail-safe</b>, so it calls all the time: the gate stays open. Safe, but it is a service call.',
+        'Series loops, shorted loop: change the fault to <b>Shorted loop</b>. Now INREV just drops out. OUTREV still works, so nothing looks wrong until a car stops on INREV and the gate closes on it. That is why reversing loops need testing.',
+        'Switch <b>Loop wiring</b> to <b>Parallel</b> and try both faults again. It is the other way around: an open loop just drops out, a short kills the whole channel.',
+        'External detector power: set fault <b>Detector failed</b> on the DET symbol (rung 3), or measure across it with the meter: 24 V at the DET means the problem is the detector, not its supply. Try <b>fail-secure</b> too: a dead reversing detector then gives no call, and the gate will close on a car.'
       ]
     }
   ];

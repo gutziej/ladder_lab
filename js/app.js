@@ -214,7 +214,9 @@
     const ols = uniq(devs.filter((e) => e.type === 'OL' && e.label));
     const lamps = devs.filter((e) => e.type === 'LIGHT');
     // Sensors get station switches only when there is no gate picture to work them
-    const sens = LS.gateOf(circuit) ? [] : uniq(devs.filter((e) => LS.DEVICES[e.type].sensor && e.label));
+    const noGate = !LS.gateOf(circuit);
+    const sens = noGate ? uniq(devs.filter((e) => LS.DEVICES[e.type].sensor && LS.DEVICES[e.type].sensor !== 'loop' && e.label)) : [];
+    if (noGate) LS.allLoops(circuit).forEach((n) => sens.push({ label: 'L:' + n, type: 'LD_NO', show: n }));
     const SENS = { limit: ['Trip', 'Release', 'limit switch'], eye: ['Block', 'Clear', 'photo-eye'], loop: ['Car on', 'Car off', 'loop'] };
     const coils = uniq(devs.filter((e) => e.type === 'COIL' && e.label));
     const E = LS.esc;
@@ -235,7 +237,7 @@
         `<div class="tag">${E(e.tag || e.label)}</div><div class="sub">${E(e.label)}</div></div>`).join('') +
       sens.map((e) => { const k = SENS[LS.DEVICES[e.type].sensor];
         return `<div class="op"><button class="olbtn fldbtn" data-fld="${E(e.label)}" data-on="${k[1]}" data-off="${k[0]}">${k[0]}</button>` +
-          `<div class="tag">${E(e.label)}</div><div class="sub">${k[2]}</div></div>`; }).join('') +
+          `<div class="tag">${E(e.show || e.label)}</div><div class="sub">${k[2]}</div></div>`; }).join('') +
       (LS.powerOf(circuit) ? `<div class="op cbop" hidden><button class="olbtn fusebtn" data-cb>Reset</button>` +
         `<div class="tag">CB1</div><div class="sub">breaker</div></div>` : '') +
       `<div class="op fuseop" hidden><button class="olbtn fusebtn" data-fuse>Replace</button>` +

@@ -20,6 +20,7 @@ All example names are made up for training.
 | `js/faults.js` | Practice fault types for each symbol, and the voltmeter math. **New fault types start here.** |
 | `js/gate.js` | The yard picture: slide gate, photo-eyes and loops you can tap |
 | `js/power.js` | Gate motor power circuits (208 V 3-phase, 120 V and 240 V single-phase), breaker CB1, power faults |
+| `js/loops.js` | Vehicle loops and loop detectors: series/parallel loops, fail-safe/secure, external or on-board |
 | `js/simulator.js` | The PLC-style scan, about 50 times a second, including faults and the control fuse FU1 |
 | `js/render.js` | Draws the ladder (SVG) and colors energized wires |
 | `js/editor.js` | The edit panel: insert, move, branch, label, delete, undo |
@@ -53,16 +54,19 @@ All example names are made up for training.
   (208 V three-phase, 120 V PSC, 240 V capacitor-start) and control voltage (120 or 24 VAC).
   The power circuit drawing shows both contactors and the motor. Both contactors in at once
   trips breaker CB1. Power practice faults: lost phase, bad capacitor, burned contactor pole.
+- **Loops:** three loops (EXIT, INREV, OUTREV). Tap a loop's LD contact in edit mode to choose which loops
+  its detector watches, series or parallel wiring, fail-safe or fail-secure, and loop practice faults.
+  A **DET** symbol with the same label makes it an external plug-in detector that needs power from its rung.
 
 ## Publishing a new version
 
 Upload the changed files to the same GitHub repository, then open `sw.js` on GitHub
-and raise the number in `ladderlab-v4` by one (v3, v4… each time).
+and raise the number in `ladderlab-v5` by one (v3, v4… each time).
 Phones pick up the new version the next time the app is opened twice.
 
 ## Planned later
 
 Revisit after all stages: draw the power circuit and ladder on one sheet like a real print, and let the voltmeter measure the power side (line-to-line, line-to-neutral, lost phase).
 
-three-loop setups, SCADA and UL 325-style monitoring, lift station and pump circuits, printable diagrams,
+SCADA and UL 325-style monitoring, lift station and pump circuits, printable diagrams,
 and an AI helper that explains why a rung is or isn't energized.
