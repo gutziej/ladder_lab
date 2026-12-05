@@ -62,5 +62,7 @@ Phones pick up the new version the next time the app is opened twice.
 
 ## Planned later
 
+Revisit after all stages: draw the power circuit and ladder on one sheet like a real print, and let the voltmeter measure the power side (line-to-line, line-to-neutral, lost phase).
+
 three-loop setups, SCADA and UL 325-style monitoring, lift station and pump circuits, printable diagrams,
 and an AI helper that explains why a rung is or isn't energized.
