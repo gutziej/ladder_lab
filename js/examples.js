@@ -251,6 +251,36 @@
         'Why monitoring matters: delete the two <b>MON PE-1</b> contacts in the close line (and the one in the timer rung) and run with the same fault. The jumpered eye looks clear forever and the gate closes on its own with no working eye.',
         'No obstruction sensing: set the fault <b>Obstruction sensing failed</b> on STALL and close on the car. The gate pushes on the car until OL1 trips about 4 s later. That is what the inherent sensor is there to prevent.'
       ]
+    },
+    {
+      id: 'ex8',
+      title: '8. Duplex lift station: floats, alternator, HOA',
+      build: () => ({
+        name: 'Lift Station 7: duplex pumps',
+        rungs: [
+          R([E('FS_NO', 'FS-OFF', { level: 20 }), P([E('FS_NO', 'FS-LEAD', { level: 50 })], [E('NO', 'CR-RUN')]), E('COIL', 'CR-RUN')],
+            'Pump-down: starts at LEAD float, runs until OFF float drops'),
+          R([E('FS_NO', 'FS-OFF', { level: 20 }), P([E('FS_NO', 'FS-LAG', { level: 65 })], [E('NO', 'CR-LAG')]), E('COIL', 'CR-LAG')],
+            'Lag: both pumps when one can’t keep up'),
+          R([E('NO', 'CR-RUN'), E('ALT', 'ALT1')], 'Alternator flips the lead pump each time CR-RUN drops'),
+          R([P([E('HOA_H', 'HOA-1')], [E('HOA_A', 'HOA-1'), P([E('NO', 'CR-RUN'), E('NO', 'ALT1')], [E('NO', 'CR-LAG')])]),
+            E('COIL', 'M1', { pump: 1 }), E('OL', 'OL1')], 'Pump 1: HAND, or AUTO when it is lead (ALT1) or lag is called'),
+          R([P([E('HOA_H', 'HOA-2')], [E('HOA_A', 'HOA-2'), P([E('NO', 'CR-RUN'), E('NC', 'ALT1')], [E('NO', 'CR-LAG')])]),
+            E('COIL', 'M2', { pump: 2 }), E('OL', 'OL2')], 'Pump 2: HAND, or AUTO when it is lead (not ALT1) or lag is called'),
+          R([E('FS_NO', 'FS-HIGH', { level: 82 }), E('LIGHT', 'PL1', { color: 'R', tag: 'HIGH LEVEL' })], 'High level alarm'),
+          R([E('NO', 'M1'), E('LIGHT', 'PL2', { color: 'G', tag: 'P1 RUN' })]),
+          R([E('NO', 'M2'), E('LIGHT', 'PL3', { color: 'G', tag: 'P2 RUN' })])
+        ]
+      }),
+      steps: [
+        'Tap <b>Run</b>. Both HOA switches are in <b>A</b> (auto). Inflow is 200 gpm, so the level rises. The well picture shows the floats at their trip heights. (Time is sped up.)',
+        'When the water reaches <b>FS-LEAD</b>, CR-RUN picks up and seals in through its own contact, with FS-OFF in series. The lead pump (400 gpm) pumps the well down until FS-OFF drops.',
+        'When CR-RUN drops, <b>ALT1</b> flips. Next cycle the other pump leads. Watch the P1 RUN and P2 RUN lights take turns. That evens out the wear on the pumps.',
+        'Storm: drag <b>Inflow</b> to 600 gpm. One pump can’t keep up, the level reaches <b>FS-LAG</b>, CR-LAG picks up, and both pumps run. Above 800 gpm even two pumps lose, and the <b>HIGH LEVEL</b> alarm comes on.',
+        '<b>HAND</b> runs a pump no matter what the floats say. Leave it in HAND and it will pump the well dry. In the field a pump running dry overheats and wrecks its seals. Switch it back to A.',
+        'Practice faults (edit mode): set <b>Float stuck up</b> on FS-OFF (grease): the pumps never stop and run dry. Set <b>Float hung down</b> on FS-LEAD: the lead pump never starts on its own, and the station only pumps when the lag float comes up. Set <b>Alternator stuck</b> on ALT1: the same pump leads every time.',
+        'Tap an empty spot of the drawing in edit mode and set the <b>Wet well practice fault</b> to a clogged pump: its contactor pulls in and the RUN light is on, but the level keeps rising. That is when you pull the pump.'
+      ]
     }
   ];
 })(window.LS = window.LS || {});

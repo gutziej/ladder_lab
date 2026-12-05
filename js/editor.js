@@ -26,6 +26,11 @@
     { type: 'LD_NO', name: 'Loop detector NO (car = closed)' },
     { type: 'LD_NC', name: 'Loop detector NC (car = open)' },
     { type: 'DET', name: 'Loop detector power (external)' },
+    { type: 'FS_NO', name: 'Float switch NO (rises = closed)' },
+    { type: 'FS_NC', name: 'Float switch NC (rises = open)' },
+    { type: 'HOA_H', name: 'HOA switch: HAND contact' },
+    { type: 'HOA_A', name: 'HOA switch: AUTO contact' },
+    { type: 'ALT', name: 'Alternator relay (ALT)' },
     { type: 'IES_NO', name: 'Obstruction sensor NO (stall)' },
     { type: 'IES_NC', name: 'Obstruction sensor NC (stall)' },
     { type: 'EM_NO', name: 'Eye monitor OK (MON)' },
@@ -123,6 +128,12 @@
         case 'PE_NO': case 'PE_NC': return { label: used.has('PE-1') ? next('PE-') : 'PE-1' };
         case 'LD_NO': case 'LD_NC': return { label: used.has('LD-EXIT') ? next('LD-') : 'LD-EXIT' };
         case 'IES_NO': case 'IES_NC': return { label: 'IES' };
+        case 'FS_NO': case 'FS_NC': {
+          const std = [['FS-OFF', 20], ['FS-LEAD', 50], ['FS-LAG', 65], ['FS-HIGH', 82]].find(([l]) => !used.has(l));
+          return std ? { label: std[0], level: std[1] } : { label: next('FS-'), level: 50 };
+        }
+        case 'HOA_H': case 'HOA_A': return { label: used.has('HOA-1') ? (used.has('HOA-2') ? next('HOA-') : 'HOA-2') : 'HOA-1' };
+        case 'ALT': return { label: used.has('ALT1') ? next('ALT') : 'ALT1' };
         case 'EM_NO': case 'EM_NC': {
           const pes = LS.allDevices(this.c).filter((d) => d.el.type.startsWith('PE_') && d.el.label).map((d) => d.el.label);
           return { label: pes.length ? pes[pes.length - 1] : 'PE-1' };
@@ -267,6 +278,9 @@
       else if (id === 'ed-preset') { const v = parseFloat(f.value); el.preset = isFinite(v) ? Math.min(3600, Math.max(0, v)) : 0; }
       else if (id === 'ed-color') el.color = f.value;
       else if (id === 'ed-pos') el.pos = f.value;
+      else if (id === 'ed-level') { const v = parseFloat(f.value) / LS.WELL_FT * 100; if (isFinite(v)) el.level = Math.min(98, Math.max(2, Math.round(v))); }
+      else if (id === 'ed-pump') { if (f.value) el.pump = +f.value; else delete el.pump; this.app.touched(true); return; }
+      else if (id === 'ed-wfault') { this.c.well = this.c.well || {}; if (f.value) this.c.well.fault = f.value; else delete this.c.well.fault; this.app.touched(true); return; }
       else if (id === 'ed-drive') { if (f.value) el.drive = f.value; else delete el.drive; this.app.touched(true); return; }
       else if (id === 'ed-travel') { const v = parseFloat(f.value); if (isFinite(v)) this.c.gateTravel = Math.min(120, Math.max(1, v)); }
       else if (id === 'ed-type') {
@@ -275,6 +289,8 @@
         const d = this.defaults(f.value);
         if (d.color && !el.color) el.color = d.color;
         if (d.pos && !el.pos) el.pos = d.pos;
+        if (d.level && !el.level) el.level = d.level;
+        if (el.type !== 'COIL') delete el.pump;
         if (el.type !== 'COIL') delete el.drive;
         if (f.value === 'TON' && el.preset == null) el.preset = 5;
         if (el.fault && !LS.validFault(el.type, el.fault)) delete el.fault;
@@ -333,7 +349,11 @@
           h += `<label>Trips when the gate is <select id="ed-pos">` +
             [['open', 'Fully open'], ['closed', 'Fully closed']].map(([v, n]) =>
               `<option value="${v}"${(el.pos || 'open') === v ? ' selected' : ''}>${n}</option>`).join('') + `</select></label>`;
+        if (el.type === 'FS_NO' || el.type === 'FS_NC')
+          h += `<label>Float trips at (ft of ${LS.WELL_FT}) <input id="ed-level" type="number" inputmode="decimal" min="0.3" max="11.7" step="0.1" value="${E((((+el.level || 50) / 100) * LS.WELL_FT).toFixed(1))}"></label>`;
         if (el.type === 'COIL') {
+          h += `<label>Runs a pump? <select id="ed-pump"><option value="">No</option>` +
+            [1, 2].map((n) => `<option value="${n}"${el.pump === n ? ' selected' : ''}>Yes: pump ${n}</option>`).join('') + `</select></label>`;
           h += `<label>Moves a gate? <select id="ed-drive"><option value="">No</option>` +
             [['open', 'Yes: opens the gate'], ['close', 'Yes: closes the gate']].map(([v, n]) =>
               `<option value="${v}"${el.drive === v ? ' selected' : ''}>${n}</option>`).join('') + `</select></label>`;
@@ -356,7 +376,9 @@
       } else {
         h += `<p class="edmsg">Tap a symbol to change it, a <b>+</b> to add one, or a rung number to move or delete that rung.</p>` +
           `<div class="fields"><label class="wide">Circuit name <input id="ed-name" value="${E(this.c.name)}" maxlength="50" autocomplete="off"></label>` +
-          this.powerFields() + `</div>`;
+          this.powerFields() + (LS.wellOf(this.c) ? `<label class="wide">Wet well practice fault <select id="ed-wfault"><option value="">None (works normally)</option>` +
+            LS.WELL_FAULTS.map(([k, n]) => `<option value="${k}"${(this.c.well || {}).fault === k ? ' selected' : ''}>${E(n)}</option>`).join('') + `</select></label>` : '') +
+          `</div>`;
       }
       this.panel.innerHTML = h;
     }

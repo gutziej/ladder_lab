@@ -37,6 +37,16 @@
     `<path class="beam" d="M${cx - 8} ${y + 24}H${cx + 12}"/><path d="M${cx + 7} ${y + 20}l5 4-5 4"/></g>`;
   const loopMark = (cx, y) => `<g class="sens"><rect x="${cx - 12}" y="${y + 19}" width="24" height="11" rx="3"/>` +
     `<rect x="${cx - 7}" y="${y + 22}" width="14" height="5" rx="1.5"/></g>`;
+  // Float switch: NEMA style, a lever with a float ball under it
+  const floatSw = (p, cx, y, nc) => limitSw(p, cx, y, nc).replace(/<path class="sym actr"[^>]*\/>/, '') +
+    `<g class="sens"><path d="M${cx} ${y + (nc ? 4 : -4)}V${y + 16}"/><circle cx="${cx}" cy="${y + 21}" r="5"/></g>`;
+  // HOA selector contact: closed only in its own position
+  const hoaSw = (p, cx, y, pos) => leads(p, 17.5) +
+    `<circle class="w term" data-n="${p.a}" cx="${cx - 14}" cy="${y}" r="3.5"/>` +
+    `<circle class="w term" data-n="${p.b}" cx="${cx + 14}" cy="${y}" r="3.5"/>` +
+    line(cx - 11, y - 2, cx + 12, y - 14, null, 'cbar lev-open') +
+    line(cx - 11, y - 4, cx + 11, y - 4, null, 'cbar lev-closed') +
+    `<text class="sspos" x="${cx}" y="${y + 22}" text-anchor="middle">${pos}</text>`;
   const smark = (cx, y, t) => `<text class="smark" x="${cx}" y="${y + 28}" text-anchor="middle">${t}</text>`;
   const ncSlash = (cx, y) => line(cx - 15, y + 15, cx + 15, y - 15, null, 'sym');
 
@@ -45,6 +55,12 @@
     LS_NC: (p, cx, y) => limitSw(p, cx, y, true),
     PE_NO: (p, cx, y) => contactPlates(p, cx, y) + eyeMark(cx, y),
     PE_NC: (p, cx, y) => contactPlates(p, cx, y) + ncSlash(cx, y) + eyeMark(cx, y),
+    FS_NO: (p, cx, y) => floatSw(p, cx, y, false),
+    FS_NC: (p, cx, y) => floatSw(p, cx, y, true),
+    HOA_H: (p, cx, y) => hoaSw(p, cx, y, 'HAND'),
+    HOA_A: (p, cx, y) => hoaSw(p, cx, y, 'AUTO'),
+    ALT: (p, cx, y) => leads(p, 17) + `<circle class="coil" cx="${cx}" cy="${y}" r="17"/>` +
+      `<text class="tontext" x="${cx}" y="${y + 4}" text-anchor="middle">ALT</text>`,
     IES_NO: (p, cx, y) => contactPlates(p, cx, y) + smark(cx, y, 'STALL'),
     IES_NC: (p, cx, y) => contactPlates(p, cx, y) + ncSlash(cx, y) + smark(cx, y, 'STALL'),
     EM_NO: (p, cx, y) => contactPlates(p, cx, y) + smark(cx, y, 'MON'),

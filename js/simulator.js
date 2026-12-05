@@ -24,6 +24,12 @@
       this.eyes = new Set(LS.allDevices(circuit).filter((d) => d.el.type.startsWith('PE_')).map((d) => d.el.label));
       this.reset(); }
 
+    // Wet well: starts a little above the pump-off float, with normal inflow
+    newWell() {
+      const w = LS.wellOf(this.c);
+      return w ? { has: true, ...w, level: 30, inflow: this.inflow ?? 200, out: 0, dry: false, overflow: false } : { has: false, level: 0 };
+    }
+
     // Gate: a coil marked "opens gate" or "closes gate" moves it; limits follow it
     newGate() {
       const g = LS.gateOf(this.c);
@@ -32,7 +38,7 @@
 
     reset() {
       // s = everything the operator or the circuit can change
-      this.s = { coils: {}, inputs: {}, tripped: {}, switches: {}, timers: {}, field: {}, det: {}, detPow: {}, gate: this.newGate(), power: { cbTripped: false, hum: 0 }, fuseBlown: false, shortRung: null };
+      this.s = { coils: {}, inputs: {}, tripped: {}, switches: {}, timers: {}, field: {}, hoa: {}, det: {}, detPow: {}, alt: {}, altWas: {}, well: this.newWell(), gate: this.newGate(), power: { cbTripped: false, hum: 0 }, fuseBlown: false, shortRung: null };
       this.view = { hot: new Set(), closed: {}, act: {}, on: {}, shorts: new Set(), edges: [] };
       this.scans = 0;
     }
@@ -60,7 +66,7 @@
       // Loop detectors: an external one needs its DET rung powered (last scan); on-board runs on control power
       for (const d of Object.values(this.dets))
         s.det[d.label] = LS.detectorState(d, d.ext ? !!s.detPow[d.label] : fuse, (n) => !!s.field['L:' + n]);
-      const detOn = {};
+      const detOn = {}, altOn = {};
       // A sensor fault is in the sensor itself, so every contact block with its label sees it
       const sf = {};
       for (const r of this.L.rungs) for (const e of r.edges)
@@ -116,7 +122,8 @@
           on[e.el.id] = ok;
           if (e.el.type === 'DET' && e.el.label) detOn[e.el.label] = detOn[e.el.label] || ok;
           const lab = e.el.label;
-          if (LS.DEVICES[e.el.type].coil && lab) {
+          if (e.el.type === 'ALT' && lab) altOn[lab] = altOn[lab] || ok;
+          else if (LS.DEVICES[e.el.type].coil && lab) {
             s.coils[lab] = (wrote[lab] ? s.coils[lab] : false) || ok;
             wrote[lab] = true;
           }
@@ -130,6 +137,26 @@
         }
       });
       s.detPow = detOn;
+      // Alternators flip when their coil drops out. Their contacts follow the flip.
+      Object.keys(altOn).forEach((lab) => {
+        const f = Object.entries(F).find(([id]) => { const l = LS.locate(this.c, id); return l && l.item.type === 'ALT' && l.item.label === lab; });
+        const ft = f ? f[1] : '';
+        if (s.altWas[lab] && !altOn[lab] && ft !== 'stuck') s.alt[lab] = !s.alt[lab];
+        s.coils[lab] = !!s.alt[lab];
+        wrote[lab] = true;
+      });
+      s.altWas = altOn;
+      // Wet well: inflow fills it, running pumps empty it
+      const w = s.well;
+      if (w.has) {
+        let out = 0;
+        [1, 2].forEach((n) => { if (w.pumps[n] && s.coils[w.pumps[n]] && w.fault !== `p${n}clog`) out += LS.PUMP_GPM; });
+        const run = [1, 2].some((n) => w.pumps[n] && s.coils[w.pumps[n]]);
+        w.out = out;
+        w.level = Math.min(100, Math.max(0, w.level + (w.inflow - out) / LS.GPM_PER_PCT * dt));
+        w.dry = run && w.level <= 3;         // pump sucking air
+        w.overflow = w.level >= 100;
+      }
       for (const k of Object.keys(s.coils)) if (!wrote[k]) delete s.coils[k];
       for (const k of Object.keys(s.timers)) if (!wrote[k]) delete s.timers[k];
 

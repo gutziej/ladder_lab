@@ -104,6 +104,19 @@
     return { open, close, ol, travel: t >= 1 && t <= 120 ? t : LS.GATE_TRAVEL };
   };
 
+  // The wet well this circuit pumps, if any: coils marked "runs pump 1" / "runs pump 2"
+  LS.wellOf = (c) => {
+    const pumps = {};
+    LS.allDevices(c).forEach(({ el }) => { if (el.type === 'COIL' && el.label && (el.pump === 1 || el.pump === 2) && !pumps[el.pump]) pumps[el.pump] = el.label; });
+    if (!pumps[1] && !pumps[2]) return null;
+    const w = c.well || {};
+    return { pumps, fault: w.fault || '' };
+  };
+  LS.WELL_FT = 12;                  // well depth shown in feet (made up)
+  LS.PUMP_GPM = 400;                // each pump
+  LS.GPM_PER_PCT = 50;              // 50 gpm of net flow moves the level 1% a second (sped up)
+  LS.WELL_FAULTS = [['p1clog', 'Pump 1 runs but moves no water (clogged or air-bound)'], ['p2clog', 'Pump 2 runs but moves no water (clogged or air-bound)']];
+
   LS.newCircuit = () => ({ name: 'My circuit', rungs: [LS.rung([])] });
 
   // Problems the user should know about before (or while) running
@@ -151,6 +164,8 @@
       if (LS.DEVICES[el.type].monitor && el.label && !eyes.has(el.label))
         out.push(`Monitor contact ${el.label} on rung ${rung + 1} has no photo-eye with that label, so it always reads a fault.`);
     });
+    const wl = LS.wellOf(c);
+    if (wl && wl.fault) out.push(`Practice fault in the wet well: ${(LS.WELL_FAULTS.find((x) => x[0] === wl.fault) || [, wl.fault])[1].toLowerCase()}. Remove it in edit mode when you are done.`);
     const pw = LS.powerOf && LS.powerOf(c);
     if (pw && pw.fault) out.push(`Practice fault in the motor power circuit: ${(LS.powerFaults(pw.type).find((x) => x[0] === pw.fault) || [, pw.fault])[1].toLowerCase()}. Remove it in edit mode when you are done.`);
     if (c.fuseFault === 'blown') out.push('Practice fault: fuse FU1 is blown. Remove it in edit mode when you are done.');

@@ -31,6 +31,8 @@
       if (it.fault && LS.validFault(it.type, it.fault)) o.fault = it.fault;
       if (it.pos === 'open' || it.pos === 'closed') o.pos = it.pos;
       if (it.drive === 'open' || it.drive === 'close') o.drive = it.drive;
+      if (it.pump === 1 || it.pump === 2) o.pump = it.pump;
+      if (it.level != null && isFinite(+it.level)) o.level = Math.min(98, Math.max(2, Math.round(+it.level)));
       if (it.preset != null) o.preset = Math.min(3600, Math.max(0, +it.preset || 0));
       return o;
     });
@@ -47,6 +49,10 @@
     if (c.id) out.id = String(c.id).slice(0, 40);
     if (c.fuseFault === 'blown') out.fuseFault = 'blown';
     if (+c.gateTravel >= 1 && +c.gateTravel <= 120) out.gateTravel = +c.gateTravel;
+    if (c.well && typeof c.well === 'object') {
+      out.well = {};
+      if (LS.WELL_FAULTS.some((x) => x[0] === c.well.fault)) out.well.fault = c.well.fault;
+    }
     if (c.detectors && typeof c.detectors === 'object') {
       out.detectors = {};
       Object.entries(c.detectors).slice(0, 20).forEach(([lab, d]) => {

@@ -16,6 +16,7 @@
   const lim = [['noact', 'Limit won’t trip (arm loose or out of adjustment)'], ['stuck', 'Limit stuck tripped']];
   const eye = [['stuck', 'Eye misaligned or dirty (always reads blocked)'], ['noact', 'Eye won’t see anything (failed or jumpered)']];
   const loop = [['stuck', 'Detector stuck on a call (always sees a car)'], ['noact', 'Detector won’t detect (bad loop or detector)']];
+  const flt = [['stuck', 'Float stuck up (grease or debris)'], ['noact', 'Float hung down (tangled or caught)']];
   const ies = [['noact', 'Obstruction sensing failed (set too high)'], ['stuck', 'False obstruction trips (set too sensitive)']];
   const mon = [['open', 'Monitor contact won’t close'], ['welded', 'Monitor contact stuck closed']];
   LS.FAULTS_BY_TYPE = {
@@ -29,6 +30,8 @@
     LIGHT: [['open', 'Burned-out bulb']],
     FUSE: [['blown', 'Blown fuse']],
     DET: [['open', 'Detector failed (dead, no output)']],
+    FS_NO: flt, FS_NC: flt, HOA_H: contact, HOA_A: contact,
+    ALT: [['open', 'Alternator dead (never alternates)'], ['stuck', 'Alternator stuck (coil works, won’t flip)']],
     IES_NO: ies, IES_NC: ies, EM_NO: mon, EM_NC: mon,
     LS_NO: lim, LS_NC: lim, PE_NO: eye, PE_NC: eye, LD_NO: loop, LD_NC: loop
   };

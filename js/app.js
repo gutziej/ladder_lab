@@ -48,6 +48,8 @@
   const editor = new LS.Editor(app, $('#editor'));
   const yard = new LS.GateView($('#yard'), (label) => toggleField(label));
   const power = new LS.PowerView($('#power'));
+  let inflow = 200;                          // wet well inflow (gpm), kept between runs
+  const well = new LS.WellView($('#well'), (v) => { inflow = v; if (sim.s.well.has) sim.s.well.inflow = v; refresh(); });
   const trouble = new LS.Trouble({
     circuit: () => circuit, layout: () => layout, sim: () => sim, drawing: () => drawing, svg: () => svg,
     running: () => running, restart: () => start(), refresh: () => refresh()
@@ -61,12 +63,14 @@
     sim = new LS.Sim(circuit, layout);
     sim.faults = trouble.faults();
     sim.powerFault = trouble.ch ? '' : ((LS.powerOf(circuit) || {}).fault || '');
+    if (sim.s.well.has) { sim.s.well.inflow = inflow; if (trouble.ch) sim.s.well.fault = ''; }
     drawing = LS.render(svg, circuit, layout,
       Object.assign(running ? {} : editor.drawOpts(), { faults: trouble.shownFaults() }));
     $('#cname').textContent = circuit.name + (circuit.id ? '' : ' (not saved)');
     buildStation();
     yard.build(circuit);
     power.build(circuit);
+    well.build(circuit, inflow);
     showChecks();
     showHowto();
     trouble.afterDraw();
@@ -118,6 +122,7 @@
     const st = $('#status');
     st.textContent = !running ? 'Edit mode. Tap Run to power the circuit.'
       : hide ? 'Troubleshooting challenge'
+      : running && sim.s.well.overflow ? 'Wet well overflow! Inflow is more than the pumps are moving. Check the pumps, floats and alarm.'
       : running && sim.s.power.cbTripped ? 'Breaker CB1 tripped: both gate contactors closed at once (phase-to-phase short). Control power is out. Fix the interlocks, then tap Reset CB1.'
       : fuseOut && sim.s.shortRung != null ? `Fuse FU1 blew: short circuit on rung ${sim.s.shortRung + 1}. Fix the rung, then tap Replace fuse.`
       : fuseOut ? 'Fuse FU1 is blown (practice fault). Nothing gets power.'
@@ -128,6 +133,7 @@
     updateStation();
     yard.update(sim, running);
     power.update(sim, running);
+    well.update(sim, running);
   }
 
   /* ---------- operator inputs ---------- */
@@ -149,6 +155,12 @@
   function toggleField(label) {               // photo-eye beam, car on a loop, hand-worked limit
     if (!running) return;
     sim.s.field[label] = !sim.s.field[label];
+    tick();
+  }
+  function setHOA(label, pos) {                // pos: 'H', 'O' or 'A'; no pos = next position
+    if (!running) return;
+    const order = ['H', 'O', 'A'], cur = sim.s.hoa[label] || 'A';
+    sim.s.hoa[label] = pos || order[(order.indexOf(cur) + 1) % 3];
     tick();
   }
   function toggleOL(label) {
@@ -187,8 +199,9 @@
   svg.addEventListener('click', (e) => {
     if (!running) return editor.tap(e.target);           // edit mode: select things
     if (trouble.tap(e)) return;                          // meter probe or challenge guess
-    const g = e.target.closest('.dev[data-input="ol"],.dev[data-input="ss"],.dev[data-input="field"]');
+    const g = e.target.closest('.dev[data-input="ol"],.dev[data-input="ss"],.dev[data-input="field"],.dev[data-input="hoa"]');
     if (!g) return;
+    if (g.dataset.input === 'hoa') return setHOA(g.dataset.label);
     if (g.dataset.input === 'field') {
       // limit switches follow the gate when there is one
       if (!(sim.s.gate.has && g.dataset.type.startsWith('LS_'))) toggleField(g.dataset.label);
@@ -213,11 +226,14 @@
     const tons = uniq(devs.filter((e) => e.type === 'TON' && e.label));
     const ols = uniq(devs.filter((e) => e.type === 'OL' && e.label));
     const lamps = devs.filter((e) => e.type === 'LIGHT');
+    const hoas = [...new Set(devs.filter((e) => LS.DEVICES[e.type].input === 'hoa' && e.label).map((e) => e.label))];
     // Sensors get station switches only when there is no gate picture to work them
     const noGate = !LS.gateOf(circuit);
-    const sens = noGate ? uniq(devs.filter((e) => LS.DEVICES[e.type].sensor && LS.DEVICES[e.type].sensor !== 'loop' && e.label)) : [];
+    const noWell = !LS.wellOf(circuit);
+    const sens = noGate ? uniq(devs.filter((e) => { const k = LS.DEVICES[e.type].sensor;
+      return k && k !== 'loop' && !(k === 'float' && !noWell) && e.label; })) : [];
     if (noGate) LS.allLoops(circuit).forEach((n) => sens.push({ label: 'L:' + n, type: 'LD_NO', show: n }));
-    const SENS = { limit: ['Trip', 'Release', 'limit switch'], eye: ['Block', 'Clear', 'photo-eye'], loop: ['Car on', 'Car off', 'loop'] };
+    const SENS = { float: ['Raise', 'Lower', 'float'], ies: ['Trip', 'Release', 'obstruction'], limit: ['Trip', 'Release', 'limit switch'], eye: ['Block', 'Clear', 'photo-eye'], loop: ['Car on', 'Car off', 'loop'] };
     const coils = uniq(devs.filter((e) => e.type === 'COIL' && e.label));
     const E = LS.esc;
 
@@ -230,6 +246,9 @@
         return `<div class="op"><button class="pb ${E(col)}" data-pb="${E(e.label)}" aria-label="${E(e.label)}, press and hold"><span></span></button>` +
           `<div class="tag">${E(e.tag || e.label)}</div><div class="sub">${E(e.label)}</div></div>`;
       }).join('') +
+      hoas.map((l) => `<div class="op hoaop"><div class="hoa" data-hoa="${E(l)}" role="radiogroup" aria-label="${E(l)} Hand Off Auto">` +
+        ['H', 'O', 'A'].map((p) => `<button type="button" data-pos="${p}" aria-label="${{ H: 'Hand', O: 'Off', A: 'Auto' }[p]}">${p}</button>`).join('') +
+        `</div><div class="tag">${E(l)}</div><div class="sub">hand-off-auto</div></div>`).join('') +
       sss.map((e) => `<div class="op"><button class="ssw" data-ss="${E(e.label)}" role="switch" aria-checked="false" aria-label="${E(e.label)} selector switch">` +
         `<span class="pos">OFF</span><span class="pos on">ON</span><i></i></button>` +
         `<div class="tag">${E(e.tag || e.label)}</div><div class="sub">${E(e.label)}</div></div>`).join('') +
@@ -258,6 +277,7 @@
     station.querySelectorAll('[data-ol]').forEach((b) => b.addEventListener('click', () => toggleOL(b.dataset.ol)));
     station.querySelectorAll('[data-ss]').forEach((b) => b.addEventListener('click', () => toggleSS(b.dataset.ss)));
     station.querySelectorAll('[data-fld]').forEach((b) => b.addEventListener('click', () => toggleField(b.dataset.fld)));
+    station.querySelectorAll('[data-hoa] button').forEach((b) => b.addEventListener('click', () => setHOA(b.parentElement.dataset.hoa, b.dataset.pos)));
     station.querySelector('[data-stoggle]').addEventListener('click', (e) => {
       const min = document.body.classList.toggle('station-min');   // phone: shrink the bottom bar
       e.currentTarget.textContent = min ? 'Show controls' : 'Hide controls';
@@ -291,6 +311,10 @@
       b.textContent = on ? b.dataset.on : b.dataset.off;
       b.classList.toggle('tripped', on);
       b.disabled = !running;
+    });
+    station.querySelectorAll('[data-hoa]').forEach((g) => {
+      const cur = running ? (s.hoa[g.dataset.hoa] || 'A') : '';
+      g.querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.pos === cur); b.disabled = !running; });
     });
     const cbop = station.querySelector('.cbop');
     if (cbop) cbop.hidden = !(running && s.power.cbTripped);

@@ -59,6 +59,15 @@
     LD_NO: sensor('Loop detector NO (closes with a car on the loop)', 'loop', detCall, false),
     LD_NC: sensor('Loop detector NC (opens with a car on the loop)', 'loop', detCall, true),
 
+    // Lift stations: a float tips when the water rises to its level (el.level, % of the well)
+    FS_NO: sensor('Float switch NO (closes when the water rises to it)', 'float',
+      (el, s) => (s.well && s.well.has ? s.well.level >= (+el.level || 50) : !!s.field[el.label]), false),
+    FS_NC: sensor('Float switch NC (opens when the water rises to it)', 'float',
+      (el, s) => (s.well && s.well.has ? s.well.level >= (+el.level || 50) : !!s.field[el.label]), true),
+    // Hand-Off-Auto selector: one contact closed in HAND, another closed in AUTO
+    HOA_H: { name: 'HOA switch: HAND contact', kind: 'contact', input: 'hoa', conducts: (el, s) => (s.hoa[el.label] || 'A') === 'H' },
+    HOA_A: { name: 'HOA switch: AUTO contact', kind: 'contact', input: 'hoa', conducts: (el, s) => (s.hoa[el.label] || 'A') === 'A' },
+
     // UL 325-style entrapment protection
     // Inherent sensor: the operator feels the motor stall against something (current or encoder)
     IES_NO: sensor('Obstruction sensor NO (closes when the gate hits something)', 'ies',
@@ -73,6 +82,9 @@
     COIL:  { name: 'Coil', kind: 'load', coil: true },
     TON:   { name: 'On-delay timer (TON)', kind: 'load', coil: true },
     LIGHT: { name: 'Pilot light', kind: 'load' },
+    // Alternating relay: each time its coil DROPS OUT it flips, so NO/NC contacts with its
+    // label swap which pump leads. (Its contacts follow the flip, not the coil.)
+    ALT:   { name: 'Alternator relay (ALT)', kind: 'load', coil: true },
     // Power for an external plug-in loop detector (same label as its LD contacts)
     DET:   { name: 'Loop detector power (external)', kind: 'load' }
   };

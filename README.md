@@ -21,6 +21,7 @@ All example names are made up for training.
 | `js/gate.js` | The yard picture: slide gate, photo-eyes and loops you can tap |
 | `js/power.js` | Gate motor power circuits (208 V 3-phase, 120 V and 240 V single-phase), breaker CB1, power faults |
 | `js/loops.js` | Vehicle loops and loop detectors: series/parallel loops, fail-safe/secure, external or on-board |
+| `js/well.js` | The wet well picture: level, floats, pumps and the inflow slider |
 | `js/simulator.js` | The PLC-style scan, about 50 times a second, including faults and the control fuse FU1 |
 | `js/render.js` | Draws the ladder (SVG) and colors energized wires |
 | `js/editor.js` | The edit panel: insert, move, branch, label, delete, undo |
@@ -62,15 +63,24 @@ All example names are made up for training.
   short back-off after a hit, and lockout with alarm after a second hit before a limit. This is a
   simplified training model, not a compliance check.
 
+## Lift stations
+
+- Symbols: float switch (NO/NC, each with its own trip level), HOA switch contacts (HAND and AUTO),
+  and the alternator relay (ALT: flips each time its coil drops out; NO/NC contacts with its label follow it).
+- Mark a coil as **runs pump 1 / pump 2**. The wet well picture then fills from the inflow slider and
+  each running pump removes 400 gpm (time is sped up).
+- Example 8: duplex lift station with lead/lag, alternation, HOA and high-level alarm.
+  Practice faults: float stuck up / hung down, alternator dead or stuck, clogged pump.
+
 ## Publishing a new version
 
 Upload the changed files to the same GitHub repository, then open `sw.js` on GitHub
-and raise the number in `ladderlab-v6` by one (v3, v4… each time).
+and raise the number in `ladderlab-v7` by one (v3, v4… each time).
 Phones pick up the new version the next time the app is opened twice.
 
 ## Planned later
 
 Revisit after all stages: draw the power circuit and ladder on one sheet like a real print, and let the voltmeter measure the power side (line-to-line, line-to-neutral, lost phase).
 
-lift station and pump circuits, printable diagrams,
+printable diagrams,
 and an AI helper that explains why a rung is or isn't energized.
