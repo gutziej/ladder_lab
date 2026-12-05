@@ -5,11 +5,17 @@
      welded  a contact always conducts, whatever should move it
      short   a coil acts like a piece of wire (blows the fuse when its rung closes)
      blown   the control fuse FU1 is open
+     noact   a sensor never actuates (limit arm loose, eye jumpered, dead loop)
+     stuck   a sensor is always actuated (limit stuck, eye misaligned, stuck loop call)
    Later fault types (loose terminal, broken wire, weak coil...) go in FAULTS_BY_TYPE. */
 (function (LS) {
   LS.FUSE_ID = '__FU1';
 
   const contact = [['open', 'Contact won’t close (burnt or dirty)'], ['welded', 'Contact stuck closed (welded)']];
+  // Field sensors: the fault is in what the sensor sees, so NO and NC blocks share it
+  const lim = [['noact', 'Limit won’t trip (arm loose or out of adjustment)'], ['stuck', 'Limit stuck tripped']];
+  const eye = [['stuck', 'Eye misaligned or dirty (always reads blocked)'], ['noact', 'Eye won’t see anything (failed or jumpered)']];
+  const loop = [['stuck', 'Detector stuck on a call (always sees a car)'], ['noact', 'Detector won’t detect (bad loop or detector)']];
   LS.FAULTS_BY_TYPE = {
     NO: contact, NC: contact, TNO: contact, TNC: contact,
     PB_NO: [['open', 'Button contact won’t close'], ['welded', 'Button contact stuck closed']],
@@ -19,7 +25,8 @@
     COIL: [['open', 'Open coil (burned winding)'], ['short', 'Shorted coil (blows the fuse)']],
     TON: [['open', 'Open timer coil'], ['short', 'Shorted timer coil (blows the fuse)']],
     LIGHT: [['open', 'Burned-out bulb']],
-    FUSE: [['blown', 'Blown fuse']]
+    FUSE: [['blown', 'Blown fuse']],
+    LS_NO: lim, LS_NC: lim, PE_NO: eye, PE_NC: eye, LD_NO: loop, LD_NC: loop
   };
   LS.faultsFor = (type) => LS.FAULTS_BY_TYPE[type] || [];
   LS.faultName = (type, f) => (LS.faultsFor(type).find((x) => x[0] === f) || [, f])[1];

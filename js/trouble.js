@@ -138,8 +138,12 @@
     }
 
     answer(type) {
-      const c = this.ch, p = c.picked;
+      const c = this.ch, p = c && c.picked;
       if (!c || !p) return;
+      // Any contact block of a faulty sensor counts as the right device
+      const fl = LS.locate(this.h.circuit(), c.fault.id);
+      if (fl && LS.DEVICES[c.fault.devType].sense && LS.DEVICES[p.type] && LS.DEVICES[p.type].sense &&
+          p.label === fl.item.label) p.id = c.fault.id;
       c.guesses++;
       if (p.id === c.fault.id && type === c.fault.type) {
         c.done = true; c.mode = null;

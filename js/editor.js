@@ -18,7 +18,13 @@
     { type: 'LIGHT', name: 'Pilot light' },
     { type: 'TON', name: 'On-delay timer (TON)' },
     { type: 'TNO', name: 'Timed NO (NOTC)' },
-    { type: 'TNC', name: 'Timed NC (NCTO)' }
+    { type: 'TNC', name: 'Timed NC (NCTO)' },
+    { type: 'LS_NO', name: 'Limit switch NO' },
+    { type: 'LS_NC', name: 'Limit switch NC' },
+    { type: 'PE_NO', name: 'Photo-eye NO (blocked = closed)' },
+    { type: 'PE_NC', name: 'Photo-eye NC (blocked = open)' },
+    { type: 'LD_NO', name: 'Loop detector NO (car = closed)' },
+    { type: 'LD_NC', name: 'Loop detector NC (car = open)' }
   ];
   const PB_COLORS = ['green', 'red', 'black', 'amber', 'blue'];
   const LENS = { R: 'Red', G: 'Green', A: 'Amber', B: 'Blue', W: 'White' };
@@ -106,6 +112,11 @@
         case 'PB_NO': return { label: used.has('PB-START') ? next('PB') : 'PB-START', color: 'green', tag: '' };
         case 'PB_NC': return { label: used.has('PB-STOP') ? next('PB') : 'PB-STOP', color: 'red', tag: '' };
         case 'OL': return { label: next('OL') };
+        case 'LS_NO': case 'LS_NC':
+          return !used.has('LS-OPEN') ? { label: 'LS-OPEN', pos: 'open' }
+            : !used.has('LS-CLOSE') ? { label: 'LS-CLOSE', pos: 'closed' } : { label: next('LS-'), pos: 'open' };
+        case 'PE_NO': case 'PE_NC': return { label: used.has('PE-1') ? next('PE-') : 'PE-1' };
+        case 'LD_NO': case 'LD_NC': return { label: used.has('LD-EXIT') ? next('LD-') : 'LD-EXIT' };
         default: return { label: coils.length ? coils[coils.length - 1] : '' };
       }
     }
@@ -214,11 +225,16 @@
       else if (id === 'ed-fault') { if (f.value) el.fault = f.value; else delete el.fault; }
       else if (id === 'ed-preset') { const v = parseFloat(f.value); el.preset = isFinite(v) ? Math.min(3600, Math.max(0, v)) : 0; }
       else if (id === 'ed-color') el.color = f.value;
+      else if (id === 'ed-pos') el.pos = f.value;
+      else if (id === 'ed-drive') { if (f.value) el.drive = f.value; else delete el.drive; this.app.touched(true); return; }
+      else if (id === 'ed-travel') { const v = parseFloat(f.value); if (isFinite(v)) this.c.gateTravel = Math.min(120, Math.max(1, v)); }
       else if (id === 'ed-type') {
         this.app.snapshot();
         el.type = f.value;
         const d = this.defaults(f.value);
         if (d.color && !el.color) el.color = d.color;
+        if (d.pos && !el.pos) el.pos = d.pos;
+        if (el.type !== 'COIL') delete el.drive;
         if (f.value === 'TON' && el.preset == null) el.preset = 5;
         if (el.fault && !LS.validFault(el.type, el.fault)) delete el.fault;
         this.app.touched(true);
@@ -271,6 +287,17 @@
           const opts = el.type === 'LIGHT' ? Object.entries(LENS) : PB_COLORS.map((c) => [c, c[0].toUpperCase() + c.slice(1)]);
           h += `<label>${el.type === 'LIGHT' ? 'Lens' : 'Button'} color <select id="ed-color">` +
             opts.map(([v, n]) => `<option value="${v}"${v === el.color ? ' selected' : ''}>${n}</option>`).join('') + `</select></label>`;
+        }
+        if (el.type === 'LS_NO' || el.type === 'LS_NC')
+          h += `<label>Trips when the gate is <select id="ed-pos">` +
+            [['open', 'Fully open'], ['closed', 'Fully closed']].map(([v, n]) =>
+              `<option value="${v}"${(el.pos || 'open') === v ? ' selected' : ''}>${n}</option>`).join('') + `</select></label>`;
+        if (el.type === 'COIL') {
+          h += `<label>Moves a gate? <select id="ed-drive"><option value="">No</option>` +
+            [['open', 'Yes: opens the gate'], ['close', 'Yes: closes the gate']].map(([v, n]) =>
+              `<option value="${v}"${el.drive === v ? ' selected' : ''}>${n}</option>`).join('') + `</select></label>`;
+          if (el.drive)
+            h += `<label>Gate travel time (s) <input id="ed-travel" type="number" inputmode="decimal" min="1" max="120" step="1" value="${E(LS.gateOf(this.c) ? LS.gateOf(this.c).travel : LS.GATE_TRAVEL)}"></label>`;
         }
         h += this.faultField('ed-fault', el.type, el.fault);
         h += `</div>`;

@@ -6,7 +6,9 @@
      4. Timers add the time since the last scan while their coil is energized.
      5. Coil states update right away, so lower rungs see them in the same scan
         (that is how a PLC works, and it is what makes seal-ins and interlocks hold).
-     6. If any rung connects L1 straight to L2 (a short), fuse FU1 blows.
+     6. A gate moves while its open or close coil is on; its limit switches
+        actuate at the ends of travel.
+     7. If any rung connects L1 straight to L2 (a short), fuse FU1 blows.
    The app calls scan() about 50 times a second.
 
    Nodes: 0 = L1 rail (after the fuse), 1 = L2, 2 = L1 supply (before the fuse). */
@@ -20,10 +22,16 @@
   LS.Sim = class {
     constructor(circuit, layout) { this.c = circuit; this.L = layout; this.faults = {}; this.reset(); }
 
+    // Gate: a coil marked "opens gate" or "closes gate" moves it; limits follow it
+    newGate() {
+      const g = LS.gateOf(this.c);
+      return g ? { has: true, ...g, pos: 0, dir: 0, both: false } : { has: false, pos: 0, dir: 0 };
+    }
+
     reset() {
       // s = everything the operator or the circuit can change
-      this.s = { coils: {}, inputs: {}, tripped: {}, switches: {}, timers: {}, fuseBlown: false, shortRung: null };
-      this.view = { hot: new Set(), closed: {}, on: {}, shorts: new Set(), edges: [] };
+      this.s = { coils: {}, inputs: {}, tripped: {}, switches: {}, timers: {}, field: {}, gate: this.newGate(), fuseBlown: false, shortRung: null };
+      this.view = { hot: new Set(), closed: {}, act: {}, on: {}, shorts: new Set(), edges: [] };
       this.scans = 0;
     }
 
@@ -31,8 +39,12 @@
 
     scan(dt) {
       dt = Math.min(Math.max(dt || 0, 0), 1);   // seconds since last scan (capped if the app was asleep)
-      const s = this.s, F = this.faults, hot = new Set([2]), closed = {}, on = {}, shorts = new Set(), wrote = {};
+      const s = this.s, F = this.faults, hot = new Set([2]), closed = {}, act = {}, on = {}, shorts = new Set(), wrote = {};
       const fuse = this.fuseOK();
+      // A sensor fault is in the sensor itself, so every contact block with its label sees it
+      const sf = {};
+      for (const r of this.L.rungs) for (const e of r.edges)
+        if (e.el && LS.DEVICES[e.el.type].sense && F[e.el.id]) sf[e.el.label] = F[e.el.id];
       const edges = fuse ? [{ a: 2, b: 0, load: false }] : [];   // everything that can carry voltage (for the meter)
 
       this.L.rungs.forEach((r, ri) => {
@@ -45,9 +57,16 @@
         if (fuse) link(2, 0);
         for (const e of r.edges) {
           if (e.wire) { link(e.a, e.b); edges.push({ a: e.a, b: e.b, load: false }); continue; }
-          const d = LS.DEVICES[e.el.type], f = F[e.el.id];
+          const d = LS.DEVICES[e.el.type], f = d.sense ? sf[e.el.label] : F[e.el.id];
           if (d.kind === 'contact') {
-            let c = d.conducts(e.el, s);
+            let c;
+            if (d.sense) {                     // field sensor: what does it see?
+              let a = !!d.sense(e.el, s);
+              if (f === 'noact') a = false;
+              if (f === 'stuck') a = true;
+              act[e.el.id] = a;
+              c = d.nc ? !a : a;
+            } else c = d.conducts(e.el, s);
             if (f === 'open') c = false;
             if (f === 'welded') c = true;
             closed[e.el.id] = c;
@@ -89,7 +108,16 @@
       for (const k of Object.keys(s.coils)) if (!wrote[k]) delete s.coils[k];
       for (const k of Object.keys(s.timers)) if (!wrote[k]) delete s.timers[k];
 
-      this.view = { hot, closed, on, shorts, edges, fuse: this.fuseOK() };
+      // Move the gate: open coil on = opening, close coil on = closing
+      const g = s.gate;
+      if (g.has) {
+        const o = !!s.coils[g.open], cl = !!s.coils[g.close];
+        g.both = o && cl;                               // both contactors in: motor fights itself
+        g.dir = o && !cl ? 1 : cl && !o ? -1 : 0;
+        g.pos = Math.min(1, Math.max(0, g.pos + g.dir * dt / g.travel));
+      }
+
+      this.view = { hot, closed, act, on, shorts, edges, fuse: this.fuseOK() };
       this.scans++;
     }
   };

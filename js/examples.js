@@ -94,6 +94,69 @@
         'Turn M2 ENABLE to OFF and start again. TR1 still times out, but M2 stays off.',
         'To change the delay: tap <b>Stop</b> (edit mode), tap the TR1 coil, and type a new <b>Preset</b>.'
       ]
+    },
+    {
+      id: 'ex4',
+      title: '4. Slide gate: open, close, stop, limits, photo-eye',
+      build: () => ({
+        name: 'Yard Gate 1: slide gate (basic)',
+        gateTravel: 12,
+        rungs: [
+          R([
+            E('PB_NC', 'PB-STOP', { color: 'red', tag: 'STOP' }),
+            P(
+              [P([E('PB_NO', 'PB-OPEN', { color: 'green', tag: 'OPEN' })], [E('PE_NO', 'PE-1'), E('LS_NC', 'LS-CLOSE', { pos: 'closed' })], [E('NO', 'MO')]),
+                E('LS_NC', 'LS-OPEN', { pos: 'open' }), E('NC', 'MC'), E('COIL', 'MO', { drive: 'open' })],
+              [P([E('PB_NO', 'PB-CLOSE', { color: 'black', tag: 'CLOSE' })], [E('NO', 'MC')]),
+                E('LS_NC', 'LS-CLOSE', { pos: 'closed' }), E('PE_NC', 'PE-1'), E('NC', 'MO'), E('COIL', 'MC', { drive: 'close' })]
+            ),
+            E('OL', 'OL1')
+          ], 'MO opens, MC closes. Limits stop travel, PE-1 stops closing and reopens'),
+          R([E('LS_NO', 'LS-OPEN', { pos: 'open' }), E('LIGHT', 'PL1', { color: 'R', tag: 'GATE OPEN' })], 'Open limit light'),
+          R([E('LS_NO', 'LS-CLOSE', { pos: 'closed' }), E('LIGHT', 'PL2', { color: 'G', tag: 'CLOSED' })], 'Closed limit light')
+        ]
+      }),
+      steps: [
+        'Tap <b>Run</b>. The yard picture above the drawing shows the gate closed. <b>LS-CLOSE</b> is tripped (amber), so the CLOSED light is on.',
+        'Press and let go of <b>OPEN</b>. MO seals in and the gate slides open. When it gets to the end, <b>LS-OPEN</b> trips, its NC contact opens, and MO drops out by itself.',
+        'Press <b>CLOSE</b>. MC seals in and the gate closes until LS-CLOSE trips. The NC MO and NC MC contacts are the interlocks, so both directions can never be on at once.',
+        'Start closing, then tap the beam of <b>PE-1</b> in the picture (or the Block PE-1 button). The PE-1 NC contact opens and MC drops. The PE-1 NO contact, with LS-CLOSE (gate not fully closed), picks MO up, so the gate reverses and opens all the way.',
+        'Press <b>STOP</b> while it is moving. It stops where it is. Press OPEN or CLOSE to go again.',
+        'Practice: in edit mode, tap LS-OPEN and set the fault <b>Limit won’t trip</b>. Run and open the gate. It reaches the end and MO stays on, driving into the stop. In the field the overload or a slipping clutch is all that saves the motor.'
+      ]
+    },
+    {
+      id: 'ex5',
+      title: '5. Automatic gate: exit loop, auto-close, photo-eye',
+      build: () => ({
+        name: 'Yard Gate 2: automatic slide gate',
+        gateTravel: 12,
+        rungs: [
+          R([
+            E('PB_NC', 'PB-STOP', { color: 'red', tag: 'STOP' }),
+            P(
+              [P([E('PB_NO', 'PB-OPEN', { color: 'green', tag: 'OPEN' })], [E('LD_NO', 'LD-EXIT')],
+                [E('PE_NO', 'PE-1'), E('LS_NC', 'LS-CLOSE', { pos: 'closed' })], [E('NO', 'MO')]),
+                E('LS_NC', 'LS-OPEN', { pos: 'open' }), E('NC', 'MC'), E('COIL', 'MO', { drive: 'open' })],
+              [P([E('PB_NO', 'PB-CLOSE', { color: 'black', tag: 'CLOSE' })], [E('TNO', 'TR-AC')], [E('NO', 'MC')]),
+                E('LS_NC', 'LS-CLOSE', { pos: 'closed' }), E('PE_NC', 'PE-1'), E('LD_NC', 'LD-EXIT'), E('NC', 'MO'), E('COIL', 'MC', { drive: 'close' })]
+            ),
+            E('OL', 'OL1')
+          ], 'Exit loop or OPEN opens. Timer, CLOSE closes. Eye or loop reopens'),
+          R([E('LS_NO', 'LS-OPEN', { pos: 'open' }), E('PE_NC', 'PE-1'), E('LD_NC', 'LD-EXIT'), E('TON', 'TR-AC', { preset: 10 })],
+            'Auto-close timer: times only while open and the way is clear'),
+          R([E('LS_NO', 'LS-OPEN', { pos: 'open' }), E('LIGHT', 'PL1', { color: 'R', tag: 'GATE OPEN' })], 'Open limit light'),
+          R([E('LS_NO', 'LS-CLOSE', { pos: 'closed' }), E('LIGHT', 'PL2', { color: 'G', tag: 'CLOSED' })], 'Closed limit light')
+        ]
+      }),
+      steps: [
+        'Tap <b>Run</b>. Tap the <b>LD-EXIT</b> loop in the yard picture to park a car on it. The detector’s NO contact closes and MO opens the gate.',
+        'Tap the loop again to drive the car off. When the gate is fully open, <b>TR-AC</b> (auto-close) starts timing. At 10 s its timed contact closes and MC closes the gate.',
+        'While it is closing, park a car on LD-EXIT or block <b>PE-1</b>. MC drops and the gate reopens. The timer starts over once the way is clear, because an on-delay timer resets when it loses power.',
+        'Leave PE-1 blocked with the gate open. The timer never starts. That is how a person standing in the opening holds the gate open.',
+        'Practice: set the fault <b>Detector stuck on a call</b> on LD-EXIT. The gate opens by itself and never closes. That is a common real call-out: check the detector’s presence LED and the loop wires.',
+        'Coming next: 24 V and 120/208/240 V versions, three loops in series or parallel, SCADA, and UL 325-style monitored safety devices.'
+      ]
     }
   ];
 })(window.LS = window.LS || {});

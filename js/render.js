@@ -23,7 +23,29 @@
   const timedMark = (cx, y) =>
     `<path class="sym" d="M${cx - 11} ${y + 25}Q${cx} ${y + 14} ${cx + 11} ${y + 25}M${cx} ${y + 18}V${y + 9}"/>`;
 
+  // Limit switch: terminals and a lever (normal position and actuated position)
+  const limitSw = (p, cx, y, nc) => leads(p, 17.5) +
+    `<circle class="w term" data-n="${p.a}" cx="${cx - 14}" cy="${y}" r="3.5"/>` +
+    `<circle class="w term" data-n="${p.b}" cx="${cx + 14}" cy="${y}" r="3.5"/>` +
+    (nc
+      ? line(cx - 12, y + 4, cx + 17, y + 4, null, 'cbar lev-n') + line(cx - 12, y + 4, cx + 10, y + 16, null, 'cbar lev-a') +
+        `<path class="sym actr" d="M${cx - 5} ${y - 6}L${cx} ${y + 2}L${cx + 5} ${y - 6}Z"/>`
+      : line(cx - 12, y - 2, cx + 12, y - 15, null, 'cbar lev-n') + line(cx - 12, y - 4, cx + 12, y - 4, null, 'cbar lev-a') +
+        `<path class="sym actr" d="M${cx - 5} ${y + 10}L${cx} ${y + 2}L${cx + 5} ${y + 10}Z"/>`);
+  // Small marks under sensor contacts: a light beam for a photo-eye, a loop for a loop detector
+  const eyeMark = (cx, y) => `<g class="sens"><circle cx="${cx - 13}" cy="${y + 24}" r="3.5"/>` +
+    `<path class="beam" d="M${cx - 8} ${y + 24}H${cx + 12}"/><path d="M${cx + 7} ${y + 20}l5 4-5 4"/></g>`;
+  const loopMark = (cx, y) => `<g class="sens"><rect x="${cx - 12}" y="${y + 19}" width="24" height="11" rx="3"/>` +
+    `<rect x="${cx - 7}" y="${y + 22}" width="14" height="5" rx="1.5"/></g>`;
+  const ncSlash = (cx, y) => line(cx - 15, y + 15, cx + 15, y - 15, null, 'sym');
+
   const SYMBOLS = {
+    LS_NO: (p, cx, y) => limitSw(p, cx, y, false),
+    LS_NC: (p, cx, y) => limitSw(p, cx, y, true),
+    PE_NO: (p, cx, y) => contactPlates(p, cx, y) + eyeMark(cx, y),
+    PE_NC: (p, cx, y) => contactPlates(p, cx, y) + ncSlash(cx, y) + eyeMark(cx, y),
+    LD_NO: (p, cx, y) => contactPlates(p, cx, y) + loopMark(cx, y),
+    LD_NC: (p, cx, y) => contactPlates(p, cx, y) + ncSlash(cx, y) + loopMark(cx, y),
     NO: (p, cx, y) => contactPlates(p, cx, y),
     NC: (p, cx, y) => contactPlates(p, cx, y) + line(cx - 15, y + 15, cx + 15, y - 15, null, 'sym'),
     OL: (p, cx, y) => contactPlates(p, cx, y) + line(cx - 15, y + 15, cx + 15, y - 15, null, 'sym') +
@@ -184,6 +206,7 @@
           d.g.classList.toggle('on', running && !!v.on[d.id]);
           d.g.classList.toggle('pressed', running && !!st.inputs[d.label]);
           d.g.classList.toggle('tripped', running && !!st.tripped[d.label]);
+          d.g.classList.toggle('act-on', running && !!v.act[d.id]);
           if (d.tval) {
             const t = st.timers[d.label];
             const txt = running && t ? `${fmt(t.acc)} / ${fmt(d.preset)} s` : `${fmt(d.preset)} s`;

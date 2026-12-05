@@ -87,6 +87,20 @@
   // All device ids inside a list of items (for highlighting a selection)
   LS.deviceIds = (items) => { const ids = []; LS.walk(items, (el) => ids.push(el.id)); return ids; };
 
+  // The gate this circuit drives, if any: coils marked "opens gate" / "closes gate"
+  LS.GATE_TRAVEL = 12;
+  LS.gateOf = (c) => {
+    let open = null, close = null;
+    LS.allDevices(c).forEach(({ el }) => {
+      if (el.type !== 'COIL' || !el.label) return;
+      if (el.drive === 'open' && !open) open = el.label;
+      if (el.drive === 'close' && !close) close = el.label;
+    });
+    if (!open && !close) return null;
+    const t = +c.gateTravel;
+    return { open, close, travel: t >= 1 && t <= 120 ? t : LS.GATE_TRAVEL };
+  };
+
   LS.newCircuit = () => ({ name: 'My circuit', rungs: [LS.rung([])] });
 
   // Problems the user should know about before (or while) running
@@ -119,6 +133,11 @@
     devs.forEach(({ el, rung }) => {
       if (el.fault && LS.validFault && LS.validFault(el.type, el.fault))
         out.push(`Practice fault on ${el.label || 'a device'} (rung ${rung + 1}): ${LS.faultName(el.type, el.fault).toLowerCase()}. Remove it in edit mode when you are done.`);
+    });
+    const drives = { open: new Set(), close: new Set() };
+    devs.forEach(({ el }) => { if (el.type === 'COIL' && el.drive && el.label) drives[el.drive].add(el.label); });
+    ['open', 'close'].forEach((k) => {
+      if (drives[k].size > 1) out.push(`More than one coil is set to ${k} the gate (${[...drives[k]].join(', ')}). Only ${[...drives[k]][0]} will move it.`);
     });
     if (c.fuseFault === 'blown') out.push('Practice fault: fuse FU1 is blown. Remove it in edit mode when you are done.');
     c.rungs.forEach((r, i) => {

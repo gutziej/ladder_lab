@@ -127,6 +127,14 @@ body.running.challenge .legend { display: none; }
 .lad.running .done .tval { font-weight: 800; }
 .lad .sspos { font: 600 9.5px Inter, system-ui, sans-serif; fill: var(--muted); }
 .lad .lev-closed { display: none; }
+.lad .lev-a { display: none; }
+.lad.running .act-on .lev-a { display: inline; }
+.lad.running .act-on .lev-n { display: none; }
+.lad .actr { fill: var(--paper, #fff); }
+.lad .sens circle, .lad .sens rect, .lad .sens path { fill: none; stroke: var(--muted); stroke-width: 1.6; }
+.lad .sens .beam { stroke-dasharray: 3 3; }
+.lad.running .act-on .sens circle, .lad.running .act-on .sens rect, .lad.running .act-on .sens path { stroke: #d97706; stroke-width: 2.2; }
+.lad.running .act-on .actr { fill: #d97706; }
 .lad.running .closed .lev-closed { display: inline; }
 .lad.running .closed .lev-open { display: none; }
 .lad.running .dev[data-type=SS]:not(.closed) .p-off,
@@ -258,7 +266,7 @@ body.running .editor { display: none; }
 .pal .icon { width: 64px; height: 40px; }
 .icon .w, .icon .sym, .icon .cbar { stroke: var(--ink); stroke-width: 2.2; fill: none; stroke-linecap: round; }
 .icon .term, .icon .coil, .icon .lamp { fill: var(--paper); stroke: var(--ink); stroke-width: 2.2; }
-.icon .bridge, .icon .tripflag, .icon .lev-closed, .icon .sspos, .icon .tval { display: none; }
+.icon .bridge, .icon .tripflag, .icon .lev-closed, .icon .lev-a, .icon .sspos, .icon .tval { display: none; }
 .icon .tontext { font-size: 9px; }
 .icon text { font: 700 12px Inter, sans-serif; fill: var(--muted); }
 
@@ -382,3 +390,42 @@ body.running .editor { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) { .lad .act, .pb span { transition: none; } }
+
+/* ---------- gate yard picture (gate.js) ---------- */
+.yardbox { margin: 4px 0 10px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 4%, var(--paper)); }
+.yardbox[hidden] { display: none; }
+.yard { display: block; width: 100%; max-width: 400px; height: auto; margin: 0 auto; }
+.yard .street { fill: color-mix(in srgb, var(--ink) 14%, var(--paper)); }
+.yard .yardin { fill: color-mix(in srgb, #3f9d58 14%, var(--paper)); }
+.yard .ylbl { font: 700 9px Inter, sans-serif; fill: var(--muted); letter-spacing: .08em; }
+.yard .ytag { font: 600 9.5px Inter, sans-serif; fill: var(--ink); }
+.yard .track { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.yard .post { fill: var(--ink); }
+.yard .fence { stroke: var(--muted); stroke-width: 3; stroke-dasharray: 1 5; stroke-linecap: round; }
+.yard .gpanel rect { fill: #8a6d1f; stroke: var(--ink); stroke-width: 1; }
+.yard .ltap { fill: transparent; cursor: pointer; }
+.yard .lwire { fill: none; stroke: #2563eb; stroke-width: 2; stroke-dasharray: 4 2; }
+.yard .car { fill: #2563eb; opacity: 0; transition: opacity .15s; pointer-events: none; }
+.yard .occupied .car { opacity: .85; }
+.yard .occupied .lwire { stroke: #d97706; stroke-dasharray: none; }
+.yard .ebox { fill: var(--ink); }
+.yard .ebeam { stroke: #dc2626; stroke-width: 1.5; stroke-dasharray: 2 3; }
+.yard .person { fill: #d97706; opacity: 0; pointer-events: none; }
+.yard .blocked .person { opacity: 1; }
+.yard .blocked .ebeam { stroke-dasharray: none; opacity: .35; }
+.yard [data-field] { cursor: pointer; }
+.gstat { display: flex; align-items: center; gap: 10px; justify-content: center; margin: 6px 0; font-variant-numeric: tabular-nums; }
+.gword { min-width: 84px; text-align: center; padding: 2px 8px; border-radius: 6px; background: rgba(0,0,0,.08); font-size: 14px; }
+.gword.opening, .gword.closing { background: #d97706; color: #fff; }
+.gword.open { background: var(--hot); color: #fff; }
+.gword.jammed { background: #dc2626; color: #fff; }
+.gbar { width: 120px; height: 8px; border-radius: 4px; background: rgba(0,0,0,.1); overflow: hidden; }
+.gbar u { display: block; height: 100%; width: 0; background: var(--hot); }
+.gpct { font-size: 13px; color: var(--muted); }
+.gbtns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.gbtns .eb { font-size: 14px; }
+body:not(.running) .gbtns { display: none; }
+@media (max-width: 900px) {
+  .yardbox { padding: 6px 8px; }
+  .yard { max-width: 290px; }
+}

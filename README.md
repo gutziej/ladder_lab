@@ -18,6 +18,7 @@ All example names are made up for training.
 | `js/model.js` | What a circuit is (rungs, series items, parallel branches), plus checks/warnings |
 | `js/layout.js` | Turns a circuit into grid positions and an electrical network |
 | `js/faults.js` | Practice fault types for each symbol, and the voltmeter math. **New fault types start here.** |
+| `js/gate.js` | The yard picture: slide gate, photo-eyes and loops you can tap |
 | `js/simulator.js` | The PLC-style scan, about 50 times a second, including faults and the control fuse FU1 |
 | `js/render.js` | Draws the ladder (SVG) and colors energized wires |
 | `js/editor.js` | The edit panel: insert, move, branch, label, delete, undo |
@@ -39,13 +40,21 @@ All example names are made up for training.
   *I found it* and name the device and the fault.
 - A real short circuit (L1 straight to L2) blows FU1. Fix the rung, then tap *Replace fuse*.
 
+## Gate circuits
+
+- Symbols: limit switch, photo-eye and loop detector contacts (NO and NC).
+- Mark a coil as **opens the gate** or **closes the gate** in edit mode. The gate then moves
+  while that coil is on, and limit switches set to *fully open* / *fully closed* trip by themselves.
+- Examples 4 and 5: a basic slide gate, and an automatic gate with exit loop, auto-close timer
+  and photo-eye reversing.
+
 ## Publishing a new version
 
 Upload the changed files to the same GitHub repository, then open `sw.js` on GitHub
-and raise the number in `ladderlab-v2` by one (v3, v4… each time).
+and raise the number in `ladderlab-v3` by one (v3, v4… each time).
 Phones pick up the new version the next time the app is opened twice.
 
 ## Planned later
 
-Gate operator circuits, lift station and pump circuits, printable diagrams,
+Gate power and control voltage variations, three-loop setups, SCADA and UL 325-style monitoring, lift station and pump circuits, printable diagrams,
 and an AI helper that explains why a rung is or isn't energized.

@@ -46,6 +46,7 @@
     redraw() { redrawDrawing(); editor.renderPanel(); }
   };
   const editor = new LS.Editor(app, $('#editor'));
+  const yard = new LS.GateView($('#yard'), (label) => toggleField(label));
   const trouble = new LS.Trouble({
     circuit: () => circuit, layout: () => layout, sim: () => sim, drawing: () => drawing, svg: () => svg,
     running: () => running, restart: () => start(), refresh: () => refresh()
@@ -62,6 +63,7 @@
       Object.assign(running ? {} : editor.drawOpts(), { faults: trouble.shownFaults() }));
     $('#cname').textContent = circuit.name + (circuit.id ? '' : ' (not saved)');
     buildStation();
+    yard.build(circuit);
     showChecks();
     showHowto();
     trouble.afterDraw();
@@ -120,6 +122,7 @@
     trouble.refresh();
     $('#scan').textContent = running ? `scan ${sim.scans}` : '';
     updateStation();
+    yard.update(sim, running);
   }
 
   /* ---------- operator inputs ---------- */
@@ -136,6 +139,11 @@
   function toggleSS(label) {
     if (!running) return;
     sim.s.switches[label] = !sim.s.switches[label];
+    tick();
+  }
+  function toggleField(label) {               // photo-eye beam, car on a loop, hand-worked limit
+    if (!running) return;
+    sim.s.field[label] = !sim.s.field[label];
     tick();
   }
   function toggleOL(label) {
@@ -174,8 +182,12 @@
   svg.addEventListener('click', (e) => {
     if (!running) return editor.tap(e.target);           // edit mode: select things
     if (trouble.tap(e)) return;                          // meter probe or challenge guess
-    const g = e.target.closest('.dev[data-input="ol"],.dev[data-input="ss"]');
-    if (g) (g.dataset.input === 'ol' ? toggleOL : toggleSS)(g.dataset.label);
+    const g = e.target.closest('.dev[data-input="ol"],.dev[data-input="ss"],.dev[data-input="field"]');
+    if (!g) return;
+    if (g.dataset.input === 'field') {
+      // limit switches follow the gate when there is one
+      if (!(sim.s.gate.has && g.dataset.type.startsWith('LS_'))) toggleField(g.dataset.label);
+    } else (g.dataset.input === 'ol' ? toggleOL : toggleSS)(g.dataset.label);
   });
 
   /* ---------- operator station (big buttons, lights, coil status) ---------- */
@@ -196,6 +208,9 @@
     const tons = uniq(devs.filter((e) => e.type === 'TON' && e.label));
     const ols = uniq(devs.filter((e) => e.type === 'OL' && e.label));
     const lamps = devs.filter((e) => e.type === 'LIGHT');
+    // Sensors get station switches only when there is no gate picture to work them
+    const sens = LS.gateOf(circuit) ? [] : uniq(devs.filter((e) => LS.DEVICES[e.type].sensor && e.label));
+    const SENS = { limit: ['Trip', 'Release', 'limit switch'], eye: ['Block', 'Clear', 'photo-eye'], loop: ['Car on', 'Car off', 'loop'] };
     const coils = uniq(devs.filter((e) => e.type === 'COIL' && e.label));
     const E = LS.esc;
 
@@ -213,6 +228,9 @@
         `<div class="tag">${E(e.tag || e.label)}</div><div class="sub">${E(e.label)}</div></div>`).join('') +
       lamps.map((e) => `<div class="op"><span class="lamp-i" data-lamp="${E(e.id)}" data-color="${E(e.color || 'R')}"></span>` +
         `<div class="tag">${E(e.tag || e.label)}</div><div class="sub">${E(e.label)}</div></div>`).join('') +
+      sens.map((e) => { const k = SENS[LS.DEVICES[e.type].sensor];
+        return `<div class="op"><button class="olbtn fldbtn" data-fld="${E(e.label)}" data-on="${k[1]}" data-off="${k[0]}">${k[0]}</button>` +
+          `<div class="tag">${E(e.label)}</div><div class="sub">${k[2]}</div></div>`; }).join('') +
       `<div class="op fuseop" hidden><button class="olbtn fusebtn" data-fuse>Replace</button>` +
         `<div class="tag">FU1</div><div class="sub">fuse</div></div>` +
       ols.map((e) => `<div class="op olop"><button class="olbtn" data-ol="${E(e.label)}">Trip</button>` +
@@ -230,6 +248,7 @@
     });
     station.querySelectorAll('[data-ol]').forEach((b) => b.addEventListener('click', () => toggleOL(b.dataset.ol)));
     station.querySelectorAll('[data-ss]').forEach((b) => b.addEventListener('click', () => toggleSS(b.dataset.ss)));
+    station.querySelectorAll('[data-fld]').forEach((b) => b.addEventListener('click', () => toggleField(b.dataset.fld)));
     station.querySelector('[data-stoggle]').addEventListener('click', (e) => {
       const min = document.body.classList.toggle('station-min');   // phone: shrink the bottom bar
       e.currentTarget.textContent = min ? 'Show controls' : 'Hide controls';
@@ -250,6 +269,12 @@
       const t = running && !!s.tripped[b.dataset.ol];
       b.textContent = t ? 'Reset' : 'Trip';
       b.classList.toggle('tripped', t);
+      b.disabled = !running;
+    });
+    station.querySelectorAll('[data-fld]').forEach((b) => {
+      const on = running && !!s.field[b.dataset.fld];
+      b.textContent = on ? b.dataset.on : b.dataset.off;
+      b.classList.toggle('tripped', on);
       b.disabled = !running;
     });
     const fop = station.querySelector('.fuseop');

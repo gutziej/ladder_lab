@@ -6,9 +6,21 @@
    ref:   'coil'  = this contact follows a coil (or a timer's instant contacts)
           'timer' = this contact follows a timer's TIMED (done) state
    input: something the operator works in Run mode
-   coil:  true when this load drives contacts with the same label */
+   coil:  true when this load drives contacts with the same label
+   sense: field sensors (limit switch, photo-eye, loop detector) say when they
+          are ACTUATED; nc says the contact opens when actuated. The simulator
+          applies sensor faults (won't actuate / stuck actuated) before using it. */
 (function (LS) {
   const timer = (s, el) => s.timers[el.label] || {};
+
+  // A limit switch is actuated when the gate reaches its end of travel.
+  // With no gate in the circuit it is worked by hand (tap it in Run mode).
+  const atLimit = (el, s) => s.gate && s.gate.has
+    ? (el.pos === 'closed' ? s.gate.pos <= 0.001 : s.gate.pos >= 0.999)
+    : !!s.field[el.label];
+  const manual = (el, s) => !!s.field[el.label];
+  const sensor = (name, kind, sense, nc) => ({ name, kind: 'contact', input: 'field', sensor: kind, sense, nc,
+    conducts: (el, s) => (nc ? !sense(el, s) : !!sense(el, s)) });
 
   LS.DEVICES = {
     // Relay / starter contacts: follow the coil with the same label
@@ -36,6 +48,14 @@
     // Overload relay contact: opens when the overload trips
     OL:    { name: 'Overload contact', kind: 'contact', input: 'ol',
              conducts: (el, s) => !s.tripped[el.label] },
+
+    // Field sensors (gate operators, pumps...)
+    LS_NO: sensor('Limit switch NO', 'limit', atLimit, false),
+    LS_NC: sensor('Limit switch NC', 'limit', atLimit, true),
+    PE_NO: sensor('Photo-eye NO (closes when beam blocked)', 'eye', manual, false),
+    PE_NC: sensor('Photo-eye NC (opens when beam blocked)', 'eye', manual, true),
+    LD_NO: sensor('Loop detector NO (closes with a car on the loop)', 'loop', manual, false),
+    LD_NC: sensor('Loop detector NC (opens with a car on the loop)', 'loop', manual, true),
 
     // Loads: they energize when one side is hot and the other reaches L2
     COIL:  { name: 'Coil', kind: 'load', coil: true },
