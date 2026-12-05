@@ -520,3 +520,15 @@ body:not(.running) .gbtns { display: none; }
 .hoa button.on { background: #f59e0b; color: #111; }
 .hoa button:disabled { opacity: .7; cursor: default; }
 .op.hoaop { width: auto; }
+
+/* ---------- printing (sheet.js) ---------- */
+#printsheet { display: none; }
+.mbox .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 10px; }
+.mbox .fields label { display: grid; gap: 4px; font-size: 14px; }
+.mbox .fields input { font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
+@media print {
+  body.printing > *:not(#printsheet) { display: none !important; }
+  body.printing { background: #fff !important; padding: 0 !important; }
+  body.printing #printsheet { display: block; }
+  #printsheet svg { display: block; width: auto; height: auto; max-width: 100%; max-height: 100vh; margin: 0 auto; }
+}

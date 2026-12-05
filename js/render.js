@@ -117,7 +117,9 @@
   LS.render = function (svg, circuit, L, opts) {
     opts = opts || {};
     const sel = opts.sel || new Set();
-    const refs = LS.crossRefs(circuit);
+    // Sheet columns pass: whole (the full circuit), startRung (rung number offset), cont (no fuse: a continued column)
+    const whole = opts.whole || circuit, start = opts.startRung || 0;
+    const refs = LS.crossRefs(whole);
     const bottom = L.height - 10;
     let s = '';
 
@@ -127,15 +129,16 @@
 
     // Power rails and control fuse FU1 at the top of L1
     // With a control transformer the rails are its secondary, X1 and X2
-    const pw = LS.powerOf(circuit), r1 = pw ? 'X1' : 'L1', r2 = pw ? 'X2' : 'L2';
+    const pw = LS.powerOf(whole), r1 = pw ? 'X1' : 'L1', r2 = pw ? 'X2' : 'L2';
     s += `<text class="rail-t" x="${G.X0}" y="${G.RAILTOP - 10}" text-anchor="middle">${r1}</text>`;
     s += `<text class="rail-t" x="${L.L2x}" y="${G.RAILTOP - 10}" text-anchor="middle">${r2}</text>`;
-    if (pw) s += `<text class="ctrlv" x="${(G.X0 + L.L2x) / 2}" y="${G.RAILTOP - 10}" text-anchor="middle">Control: ${LS.ctrlVolts(circuit)} VAC from control transformer CT</text>`;
+    if (pw) s += `<text class="ctrlv" x="${(G.X0 + L.L2x) / 2}" y="${G.RAILTOP - 10}" text-anchor="middle">Control: ${LS.ctrlVolts(whole)} VAC from control transformer CT</text>`;
     s += `<line class="whit" x1="${G.X0}" y1="${G.RAILTOP}" x2="${G.X0}" y2="${G.FUSE1}" data-n="2"/>`;
     s += `<line class="whit" x1="${G.X0}" y1="${G.FUSE2}" x2="${G.X0}" y2="${bottom}" data-n="0"/>`;
     s += `<line class="whit" x1="${L.L2x}" y1="${G.RAILTOP}" x2="${L.L2x}" y2="${bottom}" data-n="1"/>`;
     const fm = (G.FUSE1 + G.FUSE2) / 2;
-    s += `<g class="dev fuse${sel.has(LS.FUSE_ID) ? ' sel' : ''}" data-id="${LS.FUSE_ID}" data-type="FUSE" data-label="FU1" data-a="2" data-b="0" data-vert="1" data-cx="${G.X0}" data-y="${fm}">` +
+    if (opts.cont) s += line(G.X0, G.RAILTOP, G.X0, G.FUSE2, 0, 'w rail');
+    else s += `<g class="dev fuse${sel.has(LS.FUSE_ID) ? ' sel' : ''}" data-id="${LS.FUSE_ID}" data-type="FUSE" data-label="FU1" data-a="2" data-b="0" data-vert="1" data-cx="${G.X0}" data-y="${fm}">` +
       `<rect class="hit" x="${G.X0 - 30}" y="${G.FUSE1 - 4}" width="60" height="${G.FUSE2 - G.FUSE1 + 8}"/>` +
       line(G.X0, G.RAILTOP, G.X0, G.FUSE1, 2, 'w rail') +
       `<rect class="fusebody" x="${G.X0 - 6}" y="${G.FUSE1}" width="12" height="${G.FUSE2 - G.FUSE1}" rx="3"/>` +
@@ -149,7 +152,7 @@
       if (opts.rung === r.rung.id)
         s += `<rect class="rungsel" x="4" y="${r.top - 6}" width="${L.width - 8}" height="${r.bottom - r.top + 4}" rx="8"/>`;
       s += `<rect class="rnhit" data-rung="${r.rung.id}" x="2" y="${r.wireY - 22}" width="${G.X0 - 6}" height="40" rx="8"/>`;
-      s += `<text class="rn" x="${G.X0 - 12}" y="${r.wireY + 5}" text-anchor="end">${ri + 1}</text>`;
+      s += `<text class="rn" x="${G.X0 - 12}" y="${r.wireY + 5}" text-anchor="end">${ri + 1 + start}</text>`;
       s += `<text class="shortflag" x="${G.X0 - 12}" y="${r.wireY + 20}" text-anchor="end">SHORT</text>`;
       if (r.rung.comment) s += `<text class="cmt" x="${G.X0 + 8}" y="${r.top + 12}">${esc(r.rung.comment)}</text>`;
       // Empty rung or branch: dashed (open), with a "+" to add a device in edit mode

@@ -28,6 +28,15 @@
       const app = this.app, c = app.circuit;
       switch (a) {
         case 'close': return this.close();
+        case 'print': { const m = this.meta(); this.close(); return LS.printSheet(c, m); }
+        case 'svg': LS.saveSVG(c, this.meta()); return this.say('Saved the drawing as an SVG file. Look in your Downloads (or Files app on iPhone).');
+        case 'png': {
+          const m = this.meta();
+          this.say('Making the picture…');
+          return LS.savePNG(c, m)
+            .then(() => this.say('Saved the drawing as a PNG picture. Look in your Downloads (or Files app on iPhone).'))
+            .catch((e) => this.say(e.message || 'Could not make the picture.'));
+        }
         case 'save':                                  // keep the current circuit in My circuits
           c.id = LS.uid('c');
           app.save(); app.redraw();
@@ -71,6 +80,15 @@
       }
     }
 
+    // Title block details (remembered on this device)
+    meta() {
+      const by = this.modal.querySelector('#pr-by'), dwg = this.modal.querySelector('#pr-dwg');
+      const m = { by: by ? by.value.trim().slice(0, 24) : '', dwg: dwg ? dwg.value.trim().slice(0, 16) : '' };
+      this.dwg = m.dwg;
+      try { localStorage.setItem('ladderlab.drawnby', m.by); } catch { /* ok */ }
+      return m;
+    }
+
     importFile() {
       const f = this.input.files && this.input.files[0];
       if (!f) return;
@@ -95,6 +113,11 @@
         `<section class="fcur"><div class="fname"><b>${E(c.name)}</b>` +
         `<span>${c.id ? 'Saved on this device. Saves itself as you edit.' : 'Not saved yet. Changes are kept until you open something else.'}</span></div>` +
         `<div class="frow">${c.id ? '' : b('save', 'Save to My circuits', '', 'key')}${b('copy', 'Save a copy')}${b('export-one', 'Export this circuit')}</div></section>` +
+        `<h3>Print or export this drawing</h3>` +
+        `<div class="fields"><label>Drawn by <input id="pr-by" maxlength="24" autocomplete="off" value="${E((() => { try { return localStorage.getItem('ladderlab.drawnby') || ''; } catch { return ''; } })())}"></label>` +
+        `<label>Drawing no. <input id="pr-dwg" maxlength="16" autocomplete="off" placeholder="optional" value="${E(this.dwg || '')}"></label></div>` +
+        `<div class="frow">${b('print', 'Print / Save PDF', '', 'key')}${b('png', 'Save picture (PNG)')}${b('svg', 'Save SVG')}</div>` +
+        `<p class="fnote">The sheet has the ladder in black and white, a device list, the motor power circuit if there is one, and a title block. To get a PDF, choose <b>Save as PDF</b> in the print menu. Landscape fits best.</p>` +
         `<h3>Saved on this device (${list.length})</h3>` +
         (list.length ? `<ul class="flist">` + list.map((e) =>
           `<li${e.id === c.id ? ' class="now"' : ''}><div class="fname"><b>${E(e.name)}</b>` +

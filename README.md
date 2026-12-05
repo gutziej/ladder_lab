@@ -22,6 +22,7 @@ All example names are made up for training.
 | `js/power.js` | Gate motor power circuits (208 V 3-phase, 120 V and 240 V single-phase), breaker CB1, power faults |
 | `js/loops.js` | Vehicle loops and loop detectors: series/parallel loops, fail-safe/secure, external or on-board |
 | `js/well.js` | The wet well picture: level, floats, pumps and the inflow slider |
+| `js/sheet.js` | The print/export sheet: ladder in black and white (split into columns when tall), device list, power circuit, title block |
 | `js/simulator.js` | The PLC-style scan, about 50 times a second, including faults and the control fuse FU1 |
 | `js/render.js` | Draws the ladder (SVG) and colors energized wires |
 | `js/editor.js` | The edit panel: insert, move, branch, label, delete, undo |
@@ -72,15 +73,20 @@ All example names are made up for training.
 - Example 8: duplex lift station with lead/lag, alternation, HOA and high-level alarm.
   Practice faults: float stuck up / hung down, alternator dead or stuck, clogged pump.
 
+## Printing and exporting
+
+Open **Circuits** → *Print or export this drawing*. Fill in *Drawn by* (remembered) and an optional drawing number, then:
+**Print / Save PDF** (choose *Save as PDF* in the print menu), **Save picture (PNG)**, or **Save SVG**.
+All three use the same sheet. Practice faults and live colors are not printed.
+
 ## Publishing a new version
 
 Upload the changed files to the same GitHub repository, then open `sw.js` on GitHub
-and raise the number in `ladderlab-v7` by one (v3, v4… each time).
+and raise the number in `ladderlab-v8` by one (v3, v4… each time).
 Phones pick up the new version the next time the app is opened twice.
 
 ## Planned later
 
-Revisit after all stages: draw the power circuit and ladder on one sheet like a real print, and let the voltmeter measure the power side (line-to-line, line-to-neutral, lost phase).
+Revisit after all stages: show the power circuit with the ladder on screen like a real print (the printed sheet already has both), and let the voltmeter measure the power side (line-to-line, line-to-neutral, lost phase).
 
-printable diagrams,
-and an AI helper that explains why a rung is or isn't energized.
+Stage 5: an AI helper that explains why a rung is or isn't energized.
