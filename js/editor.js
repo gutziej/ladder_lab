@@ -8,33 +8,48 @@
 
   // Symbols offered in the palette
   LS.PALETTE = [
-    { type: 'NO', name: 'NO contact' },
-    { type: 'NC', name: 'NC contact' },
-    { type: 'PB_NO', name: 'Push button NO (start)' },
-    { type: 'PB_NC', name: 'Push button NC (stop)' },
-    { type: 'SS', name: 'Selector switch (OFF/ON)' },
-    { type: 'OL', name: 'Overload (OL) contact' },
-    { type: 'COIL', name: 'Coil (M or CR)' },
-    { type: 'LIGHT', name: 'Pilot light' },
-    { type: 'TON', name: 'On-delay timer (TON)' },
-    { type: 'TNO', name: 'Timed NO (NOTC)' },
-    { type: 'TNC', name: 'Timed NC (NCTO)' },
-    { type: 'LS_NO', name: 'Limit switch NO' },
-    { type: 'LS_NC', name: 'Limit switch NC' },
-    { type: 'PE_NO', name: 'Photo-eye NO (blocked = closed)' },
-    { type: 'PE_NC', name: 'Photo-eye NC (blocked = open)' },
-    { type: 'LD_NO', name: 'Loop detector NO (car = closed)' },
-    { type: 'LD_NC', name: 'Loop detector NC (car = open)' },
-    { type: 'DET', name: 'Loop detector power (external)' },
-    { type: 'FS_NO', name: 'Float switch NO (rises = closed)' },
-    { type: 'FS_NC', name: 'Float switch NC (rises = open)' },
-    { type: 'HOA_H', name: 'HOA switch: HAND contact' },
-    { type: 'HOA_A', name: 'HOA switch: AUTO contact' },
-    { type: 'ALT', name: 'Alternator relay (ALT)' },
-    { type: 'IES_NO', name: 'Obstruction sensor NO (stall)' },
-    { type: 'IES_NC', name: 'Obstruction sensor NC (stall)' },
-    { type: 'EM_NO', name: 'Eye monitor OK (MON)' },
-    { type: 'EM_NC', name: 'Eye monitor fault (MON)' }
+    { group: 'Relays and controls', type: 'NO', name: 'NO contact' },
+    { group: 'Relays and controls', type: 'NC', name: 'NC contact' },
+    { group: 'Relays and controls', type: 'PB_NO', name: 'Push button NO (start)' },
+    { group: 'Relays and controls', type: 'PB_NC', name: 'Push button NC (stop)' },
+    { group: 'Relays and controls', type: 'SS', name: 'Selector switch (OFF/ON)' },
+    { group: 'Relays and controls', type: 'OL', name: 'Overload (OL) contact' },
+    { group: 'Relays and controls', type: 'COIL', name: 'Coil (M or CR)' },
+    { group: 'Relays and controls', type: 'LIGHT', name: 'Pilot light' },
+    { group: 'Relays and controls', type: 'TON', name: 'On-delay timer (TON)' },
+    { group: 'Relays and controls', type: 'TNO', name: 'Timed NO (NOTC)' },
+    { group: 'Relays and controls', type: 'TNC', name: 'Timed NC (NCTO)' },
+    { group: 'Gate operators', type: 'LS_NO', name: 'Limit switch NO' },
+    { group: 'Gate operators', type: 'LS_NC', name: 'Limit switch NC' },
+    { group: 'Gate operators', type: 'PE_NO', name: 'Photo-eye NO (blocked = closed)' },
+    { group: 'Gate operators', type: 'PE_NC', name: 'Photo-eye NC (blocked = open)' },
+    { group: 'Gate operators', type: 'LD_NO', name: 'Loop detector NO (car = closed)' },
+    { group: 'Gate operators', type: 'LD_NC', name: 'Loop detector NC (car = open)' },
+    { group: 'Gate operators', type: 'DET', name: 'Loop detector power (external)' },
+    { group: 'Gate operators', type: 'IES_NO', name: 'Obstruction sensor NO (stall)' },
+    { group: 'Gate operators', type: 'IES_NC', name: 'Obstruction sensor NC (stall)' },
+    { group: 'Gate operators', type: 'EM_NO', name: 'Eye monitor OK (MON)' },
+    { group: 'Gate operators', type: 'EM_NC', name: 'Eye monitor fault (MON)' },
+    { group: 'Lift stations', type: 'FS_NO', name: 'Float switch NO (rises = closed)' },
+    { group: 'Lift stations', type: 'FS_NC', name: 'Float switch NC (rises = open)' },
+    { group: 'Lift stations', type: 'HOA_H', name: 'HOA switch: HAND contact' },
+    { group: 'Lift stations', type: 'HOA_A', name: 'HOA switch: AUTO contact' },
+    { group: 'Lift stations', type: 'ALT', name: 'Alternator relay (ALT)' },
+    { group: 'Water district', type: 'PS_NO', name: 'Pressure switch NO' },
+    { group: 'Water district', type: 'PS_NC', name: 'Pressure switch NC' },
+    { group: 'Water district', type: 'FLS_NO', name: 'Flow switch NO (flow = closed)' },
+    { group: 'Water district', type: 'FLS_NC', name: 'Flow switch NC (flow = open)' },
+    { group: 'Water district', type: 'ZS_NO', name: 'Valve micro switch NO' },
+    { group: 'Water district', type: 'ZS_NC', name: 'Valve micro switch NC' },
+    { group: 'Water district', type: 'TS_NC', name: 'Motor thermostat NC (hot = open)' },
+    { group: 'Water district', type: 'TS_NO', name: 'Motor thermostat NO (hot = closed)' },
+    { group: 'Water district', type: 'PMR_OK', name: 'Phase monitor OK contact' },
+    { group: 'Water district', type: 'PMR_F', name: 'Phase monitor fault contact' },
+    { group: 'Water district', type: 'LK_NO', name: 'Seal leak NO (leak = closed)' },
+    { group: 'Water district', type: 'LK_NC', name: 'Seal leak NC (leak = open)' },
+    { group: 'Water district', type: 'MLD', name: 'Seal leak relay power (MLD)' },
+    { group: 'Water district', type: 'SOL', name: 'Solenoid valve (SV)' },
+    { group: 'Water district', type: 'BELL', name: 'Alarm bell / horn' }
   ];
   const PB_COLORS = ['green', 'red', 'black', 'amber', 'blue'];
   const LENS = { R: 'Red', G: 'Green', A: 'Amber', B: 'Blue', W: 'White' };
@@ -138,6 +153,20 @@
           const pes = LS.allDevices(this.c).filter((d) => d.el.type.startsWith('PE_') && d.el.label).map((d) => d.el.label);
           return { label: pes.length ? pes[pes.length - 1] : 'PE-1' };
         }
+        case 'PS_NO': case 'PS_NC':
+          return !used.has('PS-LO') ? { label: 'PS-LO', psi: 30 } : !used.has('PS-HI') ? { label: 'PS-HI', psi: 80 } : { label: next('PS-'), psi: 40 };
+        case 'FLS_NO': case 'FLS_NC': return { label: used.has('FLS-1') ? next('FLS-') : 'FLS-1' };
+        case 'ZS_NO': case 'ZS_NC':
+          return !used.has('ZSO-1') ? { label: 'ZSO-1', pos: 'open' } : !used.has('ZSC-1') ? { label: 'ZSC-1', pos: 'closed' } : { label: next('ZS-'), pos: 'open' };
+        case 'TS_NO': case 'TS_NC': return { label: 'TS-M1' };
+        case 'PMR_OK': case 'PMR_F': return { label: 'PMR-1' };
+        case 'LK_NO': case 'LK_NC': return { label: 'MLD-1' };
+        case 'MLD': {
+          const lks = LS.allDevices(this.c).filter((d) => d.el.type.startsWith('LK_') && d.el.label).map((d) => d.el.label);
+          return { label: lks.length ? lks[lks.length - 1] : 'MLD-1' };
+        }
+        case 'SOL': return { label: used.has('SV-1') ? next('SV-') : 'SV-1' };
+        case 'BELL': return { label: used.has('BELL-1') ? next('BELL-') : 'BELL-1' };
         case 'DET': {
           const lds = LS.allDevices(this.c).filter((d) => d.el.type.startsWith('LD_') && d.el.label).map((d) => d.el.label);
           return { label: lds.length ? lds[lds.length - 1] : 'LD-1' };
@@ -278,6 +307,7 @@
       else if (id === 'ed-preset') { const v = parseFloat(f.value); el.preset = isFinite(v) ? Math.min(3600, Math.max(0, v)) : 0; }
       else if (id === 'ed-color') el.color = f.value;
       else if (id === 'ed-pos') el.pos = f.value;
+      else if (id === 'ed-psi') { const v = parseFloat(f.value); if (isFinite(v)) el.psi = Math.min(300, Math.max(1, Math.round(v))); }
       else if (id === 'ed-level') { const v = parseFloat(f.value) / LS.WELL_FT * 100; if (isFinite(v)) el.level = Math.min(98, Math.max(2, Math.round(v))); }
       else if (id === 'ed-pump') { if (f.value) el.pump = +f.value; else delete el.pump; this.app.touched(true); return; }
       else if (id === 'ed-wfault') { this.c.well = this.c.well || {}; if (f.value) this.c.well.fault = f.value; else delete this.c.well.fault; this.app.touched(true); return; }
@@ -290,6 +320,7 @@
         if (d.color && !el.color) el.color = d.color;
         if (d.pos && !el.pos) el.pos = d.pos;
         if (d.level && !el.level) el.level = d.level;
+        if (d.psi && !el.psi) el.psi = d.psi;
         if (el.type !== 'COIL') delete el.pump;
         if (el.type !== 'COIL') delete el.drive;
         if (f.value === 'TON' && el.preset == null) el.preset = 5;
@@ -315,7 +346,8 @@
         const where = this.ins.slot ? 'Pick a symbol to place here.'
           : s ? `Pick a symbol to insert ${this.ins.index <= s.index ? 'left' : 'right'} of ${E(s.items[0].label || 'the selection')}.` : 'Pick a symbol.';
         h += `<p class="edmsg">${where}</p><div class="palette">` +
-          LS.PALETTE.map((p) => `<button type="button" class="pal" data-act="place" data-v="${p.type}">` +
+          LS.PALETTE.map((p, i) => (i === 0 || LS.PALETTE[i - 1].group !== p.group ? `<p class="palhead">${p.group}</p>` : '') +
+            `<button type="button" class="pal" data-act="place" data-v="${p.type}">` +
             `${LS.icon(p.type, p.type === 'LIGHT' ? 'R' : '')}<span>${p.name}</span></button>`).join('') +
           `</div><div class="edrow">` + btn('cancel', 'Cancel') +
           (this.ins.slot && this.ins.ref.par ? btn('rm-branch', 'Remove this empty branch', false, 'warn') : '') + `</div>`;
@@ -335,6 +367,12 @@
         h += `<div class="fields"><label>Label <input id="ed-label" value="${E(el.label)}" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>`;
         h += `<label>Symbol <select id="ed-type">` + LS.PALETTE.map((p) =>
           `<option value="${p.type}"${p.type === el.type ? ' selected' : ''}>${p.name}</option>`).join('') + `</select></label>`;
+        if (/^PS_/.test(el.type))
+          h += `<label>Setpoint (psi, trips on rising pressure) <input id="ed-psi" type="number" inputmode="decimal" min="1" max="300" step="1" value="${E(el.psi ?? 40)}"></label>`;
+        if (/^ZS_/.test(el.type))
+          h += `<label>Trips when the valve is <select id="ed-pos">` +
+            [['open', 'Fully open'], ['closed', 'Fully closed']].map(([v, n]) =>
+              `<option value="${v}"${(el.pos || 'open') === v ? ' selected' : ''}>${n}</option>`).join('') + `</select></label>`;
         if (el.type === 'TON')
           h += `<label>Preset (seconds) <input id="ed-preset" type="number" inputmode="decimal" min="0.1" max="3600" step="0.1" value="${E(el.preset ?? 5)}"></label>`;
         if (el.type === 'SS')

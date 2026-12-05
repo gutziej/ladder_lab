@@ -1,6 +1,6 @@
 /* sw.js — offline copy of Ladder Lab.
    When you publish a new version, change the number in CACHE so phones fetch fresh files. */
-const CACHE = 'ladderlab-v9';
+const CACHE = 'ladderlab-v10';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/devices.js', 'js/model.js', 'js/faults.js', 'js/explain.js', 'js/trouble.js', 'js/layout.js', 'js/gate.js', 'js/power.js', 'js/loops.js', 'js/well.js', 'js/sheet.js', 'js/simulator.js', 'js/render.js',

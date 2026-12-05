@@ -281,6 +281,36 @@
         'Practice faults (edit mode): set <b>Float stuck up</b> on FS-OFF (grease): the pumps never stop and run dry. Set <b>Float hung down</b> on FS-LEAD: the lead pump never starts on its own, and the station only pumps when the lag float comes up. Set <b>Alternator stuck</b> on ALT1: the same pump leads every time.',
         'Tap an empty spot of the drawing in edit mode and set the <b>Wet well practice fault</b> to a clogged pump: its contactor pulls in and the RUN light is on, but the level keeps rising. That is when you pull the pump.'
       ]
+    },
+    {
+      id: 'ex9',
+      title: '9. Well pump protection: pressure, phase, temp, seal leak',
+      build: () => ({
+        name: 'Well 3: pump protection and alarms',
+        rungs: [
+          R([E('PB_NC', 'PB-STOP', { color: 'red', tag: 'STOP' }), P([E('PB_NO', 'PB-START', { color: 'green', tag: 'START' })], [E('NO', 'M1')]),
+            E('PMR_OK', 'PMR-1'), E('TS_NC', 'TS-M1'), E('NC', 'CR-LP'), E('COIL', 'M1'), E('OL', 'OL1')],
+            'Well pump: stops on lost phase, hot motor or low-pressure trip'),
+          R([E('NO', 'M1'), E('TON', 'TR-LP', { preset: 10 })], 'Low-pressure delay: pressure has 10 s to build after a start'),
+          R([P([E('TNO', 'TR-LP'), E('PS_NC', 'PS-LO', { psi: 30 })], [E('NO', 'CR-LP')]), E('PB_NC', 'PB-RESET', { color: 'blue', tag: 'RESET' }), E('COIL', 'CR-LP')],
+            'Still below 30 psi after the delay: lock out until RESET'),
+          R([E('NO', 'M1'), E('SOL', 'SV-1')], 'Discharge valve solenoid opens with the pump'),
+          R([E('ZS_NO', 'ZSO-1', { pos: 'open' }), E('LIGHT', 'PL1', { color: 'A', tag: 'VALVE OPEN' })], 'Valve open micro switch'),
+          R([E('FLS_NO', 'FLS-1'), E('LIGHT', 'PL2', { color: 'G', tag: 'FLOW' })], 'Flow switch'),
+          R([E('MLD', 'MLD-1')], 'Seal leak relay power'),
+          R([E('LK_NO', 'MLD-1'), E('LIGHT', 'PL3', { color: 'R', tag: 'SEAL LEAK' })], 'Seal leak alarm only: the pump keeps running'),
+          R([P([E('NO', 'CR-LP')], [E('PMR_F', 'PMR-1')], [E('TS_NO', 'TS-M1')], [E('LK_NO', 'MLD-1')]), E('BELL', 'BELL-1')],
+            'Alarm bell: low pressure, phase loss, hot motor or seal leak')
+        ]
+      }),
+      steps: [
+        'A made-up well site with the usual protection devices. Until the well site picture is added, you work the field devices with the station buttons: <b>Raise psi</b>, <b>Flow</b>, <b>Trip</b> (valve micro switch), <b>Overheat</b>, <b>Lose phase</b> and <b>Leak</b>.',
+        'Tap <b>Run</b>, press <b>START</b>. M1 runs, SV-1 opens the discharge valve and TR-LP starts timing. Like a real start: tap <b>Raise psi</b> on PS-LO, <b>Trip</b> on ZSO-1 and <b>Flow</b> on FLS-1. The VALVE OPEN and FLOW lights come on.',
+        'Low pressure: stop, start again and DON’T raise the pressure. After 10 s, CR-LP latches, M1 drops and the bell rings. That is the protection for a broken column pipe or a pump running against nothing. Raise psi, press <b>RESET</b>, then START.',
+        '<b>Lose phase</b> or <b>Overheat</b>: the pump stops right away and the bell rings. Restore it and START again.',
+        '<b>Leak</b>: the seal leak light and bell come on, but the pump keeps running (alarm only). Schedule the pull before the motor fails.',
+        'Practice faults: set <b>Leak relay failed (dead)</b> on the MLD symbol and tap Leak: nothing happens. Tap <b>Why?</b> and the leak contact: it tells you the relay has no power. Also try <b>Sensing line plugged</b> on PS-LO: the pump trips on low pressure even though you raised it.'
+      ]
     }
   ];
 })(window.LS = window.LS || {});

@@ -281,12 +281,15 @@ body.running .editor { display: none; }
   display: grid; justify-items: center; gap: 2px; padding: 6px 4px 8px; min-height: 44px; border-radius: 10px;
   border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-size: 12px; line-height: 1.2;
 }
+.palhead { grid-column: 1 / -1; margin: 6px 0 0; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .pal:hover { border-color: #3b82f6; }
-.pal .icon { width: 64px; height: 40px; }
+.pal .icon { width: 64px; height: 47px; }
 .icon .w, .icon .sym, .icon .cbar { stroke: var(--ink); stroke-width: 2.2; fill: none; stroke-linecap: round; }
 .icon .term, .icon .coil, .icon .lamp { fill: var(--paper); stroke: var(--ink); stroke-width: 2.2; }
 .icon .bridge, .icon .tripflag, .icon .lev-closed, .icon .lev-a, .icon .sspos, .icon .tval { display: none; }
 .icon .tontext { font-size: 9px; }
+.icon .sens circle, .icon .sens rect, .icon .sens path { fill: none; stroke: var(--muted); stroke-width: 1.8; }
+.icon .smark { font-size: 9px; letter-spacing: .03em; }
 .icon text { font: 700 12px Inter, sans-serif; fill: var(--muted); }
 
 /* ---------- operator station: a steel enclosure door ---------- */
@@ -319,6 +322,11 @@ body.running .editor { display: none; }
 }
 .lamp-i[data-color=G] { --lc: #22c55e; } .lamp-i[data-color=A] { --lc: #ffb020; } .lamp-i[data-color=B] { --lc: #3b82f6; } .lamp-i[data-color=W] { --lc: #f2f2f2; }
 .lamp-i.lit { background: radial-gradient(circle at 40% 35%, #fff, var(--lc) 55%); box-shadow: 0 0 18px var(--lc); }
+.bell-i { display: grid; place-items: center; width: 52px; height: 52px; margin: 6px 0; }
+.bell-i svg { width: 46px; height: 46px; fill: #6b7280; stroke: #374151; stroke-width: 1.5; transform-origin: 50% 12%; }
+.bell-i.lit svg { fill: #f59e0b; animation: ring .25s ease-in-out infinite alternate; filter: drop-shadow(0 0 6px #f59e0b); }
+@keyframes ring { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+@media (prefers-reduced-motion: reduce) { .bell-i.lit svg { animation: none; } }
 .ssw {
   position: relative; width: 74px; height: 74px; border-radius: 50%; padding: 0; border: 7px solid #8d969e;
   background: radial-gradient(circle at 40% 35%, #4a4f55, #1d2023); color: #fff;

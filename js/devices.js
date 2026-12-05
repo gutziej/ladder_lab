@@ -20,6 +20,8 @@
     : !!s.field[el.label];
   const manual = (el, s) => !!s.field[el.label];
   const detCall = (el, s) => !!(s.det && s.det[el.label] && s.det[el.label].call);
+  // A leak relay with power (MLD symbol) reports what its probe sees; without power it reports nothing
+  const leakSeen = (el, s) => (s.mld && el.label in s.mld) ? (s.mld[el.label] && !!s.field[el.label]) : !!s.field[el.label];
   const sensor = (name, kind, sense, nc) => ({ name, kind: 'contact', input: 'field', sensor: kind, sense, nc,
     conducts: (el, s) => (nc ? !sense(el, s) : !!sense(el, s)) });
 
@@ -78,6 +80,24 @@
     EM_NO: { name: 'Eye monitor OK (closed while the eye checks good)', kind: 'contact', monitor: true, conducts: () => false },
     EM_NC: { name: 'Eye monitor fault (closed when the eye fails its check)', kind: 'contact', monitor: true, nc: true, conducts: () => false },
 
+    // Water district field devices. Until a site picture drives them, they are worked by hand
+    // (station buttons in Run mode). Actuated means: pressure at or above the setpoint (el.psi),
+    // water flowing, valve at its end (el.pos), motor hot, phase lost, water in the motor seal.
+    PS_NO: sensor('Pressure switch NO (closes at its setpoint)', 'press', manual, false),
+    PS_NC: sensor('Pressure switch NC (opens at its setpoint)', 'press', manual, true),
+    FLS_NO: sensor('Flow switch NO (closes with flow)', 'flow', manual, false),
+    FLS_NC: sensor('Flow switch NC (opens with flow)', 'flow', manual, true),
+    ZS_NO: sensor('Valve micro switch NO (closes at end of stroke)', 'valve', manual, false),
+    ZS_NC: sensor('Valve micro switch NC (opens at end of stroke)', 'valve', manual, true),
+    TS_NC: sensor('Motor thermostat NC (opens when the motor is hot)', 'temp', manual, true),
+    TS_NO: sensor('Motor thermostat NO (closes when the motor is hot)', 'temp', manual, false),
+    PMR_OK: sensor('Phase monitor OK contact (opens on phase loss)', 'phase', manual, true),
+    PMR_F: sensor('Phase monitor fault contact (closes on phase loss)', 'phase', manual, false),
+    // Seal leak relay: a probe in the submersible motor (or its conduit) senses water.
+    // If an MLD symbol with the same label powers the relay, it only works while powered.
+    LK_NO: sensor('Seal leak contact NO (closes on a leak)', 'leak', (el, s) => leakSeen(el, s), false),
+    LK_NC: sensor('Seal leak contact NC (opens on a leak)', 'leak', (el, s) => leakSeen(el, s), true),
+
     // Loads: they energize when one side is hot and the other reaches L2
     COIL:  { name: 'Coil', kind: 'load', coil: true },
     TON:   { name: 'On-delay timer (TON)', kind: 'load', coil: true },
@@ -86,6 +106,9 @@
     // label swap which pump leads. (Its contacts follow the flip, not the coil.)
     ALT:   { name: 'Alternator relay (ALT)', kind: 'load', coil: true },
     // Power for an external plug-in loop detector (same label as its LD contacts)
-    DET:   { name: 'Loop detector power (external)', kind: 'load' }
+    DET:   { name: 'Loop detector power (external)', kind: 'load' },
+    SOL:   { name: 'Solenoid valve (SV)', kind: 'load' },
+    BELL:  { name: 'Alarm bell / horn', kind: 'load' },
+    MLD:   { name: 'Seal leak relay power (MLD)', kind: 'load' }
   };
 })(window.LS = window.LS || {});

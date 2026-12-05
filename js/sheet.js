@@ -57,6 +57,8 @@
       if (el.type === 'COIL' && el.pump) r.notes.add(`runs pump ${el.pump}`);
       if (el.type.startsWith('LS_')) r.notes.add(`trips at gate ${el.pos === 'closed' ? 'fully closed' : 'fully open'}`);
       if (el.type.startsWith('FS_')) r.notes.add(`trips at ${((+el.level || 50) / 100 * LS.WELL_FT).toFixed(1)} ft`);
+      if (el.type.startsWith('PS_')) r.notes.add(`trips at ${el.psi ?? 40} psi rising`);
+      if (el.type.startsWith('ZS_')) r.notes.add(`trips at valve ${el.pos === 'closed' ? 'fully closed' : 'fully open'}`);
       if (el.tag) r.notes.add(`nameplate ${el.tag}`);
       if (el.type.startsWith('EM_')) r.notes.add(`monitors eye ${el.label}`);
       if (dets[el.label] && /^(LD_|DET)/.test(el.type)) {

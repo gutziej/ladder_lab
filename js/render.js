@@ -40,6 +40,14 @@
   // Float switch: NEMA style, a lever with a float ball under it
   const floatSw = (p, cx, y, nc) => limitSw(p, cx, y, nc).replace(/<path class="sym actr"[^>]*\/>/, '') +
     `<g class="sens"><path d="M${cx} ${y + (nc ? 4 : -4)}V${y + 16}"/><circle cx="${cx}" cy="${y + 21}" r="5"/></g>`;
+  // Lever switches worked by the process (NEMA style): the lever with a stem down to its sensing element
+  const leverSw = (p, cx, y, nc, el) => limitSw(p, cx, y, nc).replace(/<path class="sym actr"[^>]*\/>/, '') +
+    `<g class="sens"><path d="M${cx} ${y + (nc ? 4 : -4)}V${y + 15}"/>${el}</g>`;
+  const SENSE = {
+    press: (cx, y) => `<path d="M${cx - 8} ${y + 23}A8 8 0 0 1 ${cx + 8} ${y + 23}Z"/>`,           // diaphragm
+    flow: (cx, y) => `<path d="M${cx} ${y + 15}V${y + 28}M${cx} ${y + 17}l10 4-10 4"/>`,               // paddle flag
+    temp: (cx, y) => `<path d="M${cx} ${y + 15}q-7 4 0 7t0 7"/>`                                        // bimetal element
+  };
   // HOA selector contact: closed only in its own position
   const hoaSw = (p, cx, y, pos) => leads(p, 17.5) +
     `<circle class="w term" data-n="${p.a}" cx="${cx - 14}" cy="${y}" r="3.5"/>` +
@@ -65,6 +73,18 @@
     IES_NC: (p, cx, y) => contactPlates(p, cx, y) + ncSlash(cx, y) + smark(cx, y, 'STALL'),
     EM_NO: (p, cx, y) => contactPlates(p, cx, y) + smark(cx, y, 'MON'),
     EM_NC: (p, cx, y) => contactPlates(p, cx, y) + ncSlash(cx, y) + smark(cx, y, 'MON'),
+    PS_NO: (p, cx, y) => leverSw(p, cx, y, false, SENSE.press(cx, y)),
+    PS_NC: (p, cx, y) => leverSw(p, cx, y, true, SENSE.press(cx, y)),
+    FLS_NO: (p, cx, y) => leverSw(p, cx, y, false, SENSE.flow(cx, y)),
+    FLS_NC: (p, cx, y) => leverSw(p, cx, y, true, SENSE.flow(cx, y)),
+    TS_NO: (p, cx, y) => leverSw(p, cx, y, false, SENSE.temp(cx, y)),
+    TS_NC: (p, cx, y) => leverSw(p, cx, y, true, SENSE.temp(cx, y)),
+    ZS_NO: (p, cx, y) => limitSw(p, cx, y, false) + smark(cx, y + 2, 'VALVE'),
+    ZS_NC: (p, cx, y) => limitSw(p, cx, y, true) + smark(cx, y + 2, 'VALVE'),
+    PMR_OK: (p, cx, y) => contactPlates(p, cx, y) + smark(cx, y, 'PHASE'),
+    PMR_F: (p, cx, y) => contactPlates(p, cx, y) + ncSlash(cx, y) + smark(cx, y, 'PHASE'),
+    LK_NO: (p, cx, y) => contactPlates(p, cx, y) + smark(cx, y, 'LEAK'),
+    LK_NC: (p, cx, y) => contactPlates(p, cx, y) + ncSlash(cx, y) + smark(cx, y, 'LEAK'),
     LD_NO: (p, cx, y) => contactPlates(p, cx, y) + loopMark(cx, y),
     LD_NC: (p, cx, y) => contactPlates(p, cx, y) + ncSlash(cx, y) + loopMark(cx, y),
     NO: (p, cx, y) => contactPlates(p, cx, y),
@@ -98,6 +118,14 @@
       `<text class="tval" x="${cx}" y="${y + 31}" text-anchor="middle">${fmt(+p.el.preset || 0)} s</text>`,
     DET: (p, cx, y) => leads(p, 19) + `<rect class="coil det" x="${cx - 19}" y="${y - 12}" width="38" height="24" rx="3"/>` +
       `<text class="tontext" x="${cx}" y="${y + 4}" text-anchor="middle">DET</text>`,
+    SOL: (p, cx, y) => leads(p, 19) + `<rect class="coil" x="${cx - 19}" y="${y - 12}" width="38" height="24" rx="2"/>` +
+      `<path class="sym" d="M${cx - 13} ${y + 5}l4-10 4 10 4-10 4 10 4-10 4 10" style="stroke-width:1.4"/>` +
+      `<text class="tontext" x="${cx}" y="${y + 26}" text-anchor="middle">SOL</text>`,
+    BELL: (p, cx, y) => leads(p, 15) + `<path class="coil" d="M${cx - 15} ${y + 2}A15 15 0 0 1 ${cx + 15} ${y + 2}Z"/>` +
+      `<circle class="coil" cx="${cx}" cy="${y + 7}" r="4"/>` + line(cx - 15, y, cx - 15, y + 2, p.a) + line(cx + 15, y, cx + 15, y + 2, p.b) +
+      `<text class="tontext" x="${cx}" y="${y + 24}" text-anchor="middle">BELL</text>`,
+    MLD: (p, cx, y) => leads(p, 19) + `<rect class="coil det" x="${cx - 19}" y="${y - 12}" width="38" height="24" rx="3"/>` +
+      `<text class="tontext" x="${cx}" y="${y + 4}" text-anchor="middle">MLD</text>`,
     LIGHT: (p, cx, y) => {
       let rays = '';
       for (const [dx, dy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]])
@@ -110,7 +138,7 @@
   // Small picture of one symbol, for the editor's palette buttons
   LS.icon = (type, color) => {
     const p = { x: 0, y: 44, a: '', b: '', el: { color: color || '' } };
-    return `<svg class="icon" viewBox="0 14 84 52" aria-hidden="true">${SYMBOLS[type](p, 42, 44)}</svg>`;
+    return `<svg class="icon" viewBox="0 12 84 62" aria-hidden="true">${SYMBOLS[type](p, 42, 44)}</svg>`;
   };
 
   /* opts: { editing, sel: Set of selected device ids, rung: selected rung id } */

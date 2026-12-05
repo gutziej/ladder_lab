@@ -19,6 +19,12 @@
   const flt = [['stuck', 'Float stuck up (grease or debris)'], ['noact', 'Float hung down (tangled or caught)']];
   const ies = [['noact', 'Obstruction sensing failed (set too high)'], ['stuck', 'False obstruction trips (set too sensitive)']];
   const mon = [['open', 'Monitor contact won’t close'], ['welded', 'Monitor contact stuck closed']];
+  const ps = [['noact', 'Sensing line plugged or gauge valve shut (won’t trip)'], ['stuck', 'Switch stuck tripped (diaphragm or setpoint drifted)']];
+  const fls = [['noact', 'Paddle broken or bent (won’t sense flow)'], ['stuck', 'Paddle stuck in the flow position']];
+  const zs = [['noact', 'Micro switch out of adjustment (won’t make)'], ['stuck', 'Micro switch stuck actuated']];
+  const ts = [['noact', 'Thermostat failed (won’t trip on heat)'], ['stuck', 'Thermostat tripped (motor hot or switch open)']];
+  const pmr = [['noact', 'Phase monitor won’t see a lost phase'], ['stuck', 'Phase monitor false trips (setting or failed)']];
+  const lk = [['noact', 'Probe lead open (won’t sense a leak)'], ['stuck', 'Moisture in probe circuit (false leak)']];
   LS.FAULTS_BY_TYPE = {
     NO: contact, NC: contact, TNO: contact, TNC: contact,
     PB_NO: [['open', 'Button contact won’t close'], ['welded', 'Button contact stuck closed']],
@@ -33,6 +39,11 @@
     FS_NO: flt, FS_NC: flt, HOA_H: contact, HOA_A: contact,
     ALT: [['open', 'Alternator dead (never alternates)'], ['stuck', 'Alternator stuck (coil works, won’t flip)']],
     IES_NO: ies, IES_NC: ies, EM_NO: mon, EM_NC: mon,
+    PS_NO: ps, PS_NC: ps, FLS_NO: fls, FLS_NC: fls, ZS_NO: zs, ZS_NC: zs, TS_NO: ts, TS_NC: ts,
+    PMR_OK: pmr, PMR_F: pmr, LK_NO: lk, LK_NC: lk,
+    SOL: [['open', 'Open solenoid coil (burned)'], ['short', 'Shorted solenoid coil (blows the fuse)']],
+    BELL: [['open', 'Bell won’t ring (open winding)']],
+    MLD: [['open', 'Leak relay failed (dead)']],
     LS_NO: lim, LS_NC: lim, PE_NO: eye, PE_NC: eye, LD_NO: loop, LD_NC: loop
   };
   LS.faultsFor = (type) => LS.FAULTS_BY_TYPE[type] || [];

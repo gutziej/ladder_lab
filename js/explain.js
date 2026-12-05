@@ -59,6 +59,16 @@
           else if (d.sensor === 'eye') why = a ? 'the beam is blocked' : 'the beam is clear';
           else if (d.sensor === 'float') why = s.well.has ? `the float is ${a ? 'up' : 'down'}: water is ${ft(s.well.level)} ft, float is set at ${ft(+el.level || 50)} ft` : `the float is ${a ? 'up' : 'down'}`;
           else if (d.sensor === 'ies') why = a ? 'the gate is pushing on something (motor stalled)' : 'the gate is not stalled';
+          else if (d.sensor === 'press') why = `pressure is ${a ? 'at or above' : 'below'} its ${el.psi ?? 40} psi setpoint`;
+          else if (d.sensor === 'flow') why = a ? 'water is flowing past the paddle' : 'there is no flow';
+          else if (d.sensor === 'valve') why = `the valve is ${a ? '' : 'not '}${el.pos === 'closed' ? 'fully closed' : 'fully open'}`;
+          else if (d.sensor === 'temp') why = a ? 'the motor is hot (thermostat tripped)' : 'the motor is cool';
+          else if (d.sensor === 'phase') why = a ? 'a phase is lost or out of balance' : 'all three phases are good';
+          else if (d.sensor === 'leak') {
+            const rel = s.mld && lab in s.mld;
+            why = rel && !s.mld[lab] ? `leak relay ${lab} has NO POWER, so it cannot report a leak${s.field[lab] ? ' (and there IS water in the seal)' : ''}`
+              : a ? 'the probe senses water in the motor seal or conduit' : 'the probe is dry';
+          }
           else if (d.sensor === 'loop') {
             const dt = s.det[lab];
             why = !dt ? 'no detector with this label'

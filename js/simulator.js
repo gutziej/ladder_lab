@@ -38,7 +38,7 @@
 
     reset() {
       // s = everything the operator or the circuit can change
-      this.s = { coils: {}, inputs: {}, tripped: {}, switches: {}, timers: {}, field: {}, hoa: {}, det: {}, detPow: {}, alt: {}, altWas: {}, well: this.newWell(), gate: this.newGate(), power: { cbTripped: false, hum: 0 }, fuseBlown: false, shortRung: null };
+      this.s = { coils: {}, inputs: {}, tripped: {}, switches: {}, timers: {}, field: {}, hoa: {}, det: {}, detPow: {}, mld: {}, alt: {}, altWas: {}, well: this.newWell(), gate: this.newGate(), power: { cbTripped: false, hum: 0 }, fuseBlown: false, shortRung: null };
       this.view = { hot: new Set(), closed: {}, act: {}, on: {}, shorts: new Set(), edges: [] };
       this.scans = 0;
     }
@@ -66,7 +66,7 @@
       // Loop detectors: an external one needs its DET rung powered (last scan); on-board runs on control power
       for (const d of Object.values(this.dets))
         s.det[d.label] = LS.detectorState(d, d.ext ? !!s.detPow[d.label] : fuse, (n) => !!s.field['L:' + n]);
-      const detOn = {}, altOn = {};
+      const detOn = {}, mldOn = {}, altOn = {};
       // A sensor fault is in the sensor itself, so every contact block with its label sees it
       const sf = {};
       for (const r of this.L.rungs) for (const e of r.edges)
@@ -121,6 +121,7 @@
             ((fromL1.has(e.a) && fromL2.has(e.b)) || (fromL1.has(e.b) && fromL2.has(e.a)));
           on[e.el.id] = ok;
           if (e.el.type === 'DET' && e.el.label) detOn[e.el.label] = detOn[e.el.label] || ok;
+          if (e.el.type === 'MLD' && e.el.label) mldOn[e.el.label] = mldOn[e.el.label] || ok;
           const lab = e.el.label;
           if (e.el.type === 'ALT' && lab) altOn[lab] = altOn[lab] || ok;
           else if (LS.DEVICES[e.el.type].coil && lab) {
@@ -137,6 +138,7 @@
         }
       });
       s.detPow = detOn;
+      s.mld = mldOn;
       // Alternators flip when their coil drops out. Their contacts follow the flip.
       Object.keys(altOn).forEach((lab) => {
         const f = Object.entries(F).find(([id]) => { const l = LS.locate(this.c, id); return l && l.item.type === 'ALT' && l.item.label === lab; });

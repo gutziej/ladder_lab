@@ -226,14 +226,17 @@
     const tons = uniq(devs.filter((e) => e.type === 'TON' && e.label));
     const ols = uniq(devs.filter((e) => e.type === 'OL' && e.label));
     const lamps = devs.filter((e) => e.type === 'LIGHT');
+    const bells = devs.filter((e) => e.type === 'BELL');
     const hoas = [...new Set(devs.filter((e) => LS.DEVICES[e.type].input === 'hoa' && e.label).map((e) => e.label))];
-    // Sensors get station switches only when there is no gate picture to work them
+    // Sensors get station switches unless a picture (gate yard, wet well) works them
     const noGate = !LS.gateOf(circuit);
     const noWell = !LS.wellOf(circuit);
-    const sens = noGate ? uniq(devs.filter((e) => { const k = LS.DEVICES[e.type].sensor;
-      return k && k !== 'loop' && !(k === 'float' && !noWell) && e.label; })) : [];
+    const sens = uniq(devs.filter((e) => { const k = LS.DEVICES[e.type].sensor;
+      return k && k !== 'loop' && !(k === 'float' && !noWell) && !(/^(limit|eye|ies)$/.test(k) && !noGate) && e.label; }));
     if (noGate) LS.allLoops(circuit).forEach((n) => sens.push({ label: 'L:' + n, type: 'LD_NO', show: n }));
-    const SENS = { float: ['Raise', 'Lower', 'float'], ies: ['Trip', 'Release', 'obstruction'], limit: ['Trip', 'Release', 'limit switch'], eye: ['Block', 'Clear', 'photo-eye'], loop: ['Car on', 'Car off', 'loop'] };
+    const SENS = { float: ['Raise', 'Lower', 'float'], ies: ['Trip', 'Release', 'obstruction'], limit: ['Trip', 'Release', 'limit switch'], eye: ['Block', 'Clear', 'photo-eye'], loop: ['Car on', 'Car off', 'loop'],
+      press: ['Raise psi', 'Drop psi', 'pressure switch'], flow: ['Flow', 'No flow', 'flow switch'], valve: ['Trip', 'Release', 'valve switch'],
+      temp: ['Overheat', 'Cool down', 'motor temp'], phase: ['Lose phase', 'Restore', 'phase monitor'], leak: ['Leak', 'Dry out', 'seal leak'] };
     const coils = uniq(devs.filter((e) => e.type === 'COIL' && e.label));
     const E = LS.esc;
 
@@ -254,6 +257,9 @@
         `<div class="tag">${E(e.tag || e.label)}</div><div class="sub">${E(e.label)}</div></div>`).join('') +
       lamps.map((e) => `<div class="op"><span class="lamp-i" data-lamp="${E(e.id)}" data-color="${E(e.color || 'R')}"></span>` +
         `<div class="tag">${E(e.tag || e.label)}</div><div class="sub">${E(e.label)}</div></div>`).join('') +
+      bells.map((e) => `<div class="op"><span class="bell-i" data-lamp="${E(e.id)}" aria-label="${E(e.label)} bell">` +
+        `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5c-7 0-11 6-11 13v8l-4 5h30l-4-5v-8C31 11 27 5 20 5z"/><circle cx="20" cy="34" r="3.5"/></svg></span>` +
+        `<div class="tag">${E(e.tag || e.label)}</div><div class="sub">alarm bell</div></div>`).join('') +
       sens.map((e) => { const k = SENS[LS.DEVICES[e.type].sensor];
         return `<div class="op"><button class="olbtn fldbtn" data-fld="${E(e.label)}" data-on="${k[1]}" data-off="${k[0]}">${k[0]}</button>` +
           `<div class="tag">${E(e.show || e.label)}</div><div class="sub">${k[2]}</div></div>`; }).join('') +

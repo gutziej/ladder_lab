@@ -33,6 +33,7 @@
       if (it.drive === 'open' || it.drive === 'close') o.drive = it.drive;
       if (it.pump === 1 || it.pump === 2) o.pump = it.pump;
       if (it.level != null && isFinite(+it.level)) o.level = Math.min(98, Math.max(2, Math.round(+it.level)));
+      if (it.psi != null && isFinite(+it.psi)) o.psi = Math.min(300, Math.max(1, Math.round(+it.psi)));
       if (it.preset != null) o.preset = Math.min(3600, Math.max(0, +it.preset || 0));
       return o;
     });

@@ -91,6 +91,21 @@ Upload the changed files to the same GitHub repository, then open `sw.js` on Git
 and raise the number in `ladderlab-v8` by one (v3, v4… each time).
 Phones pick up the new version the next time the app is opened twice.
 
-## Planned later
+## Water district symbols
 
-Revisit after all stages: show the power circuit with the ladder on screen like a real print (the printed sheet already has both), and let the voltmeter measure the power side (line-to-line, line-to-neutral, lost phase).
+The *Water district* group in the symbol palette has: pressure switches (with a psi setpoint),
+flow switches, valve micro switches (open or closed end of stroke), motor thermostats,
+phase monitor contacts, seal leak contacts with their relay power (MLD), solenoid valves (SV)
+and an alarm bell. Each has its own practice faults (plugged sensing line, broken paddle,
+micro switch out of adjustment, dead leak relay...). In Run mode the station has a button for
+each field device: *Raise psi*, *Flow*, *Trip*, *Overheat*, *Lose phase*, *Leak*.
+Example 9 is a made-up well with low-pressure lockout, phase and temperature protection,
+and an alarm-only seal leak.
+
+## Planned next
+
+- Well site picture: well pump, surge tank, blow-off valve (normally open, closed by a solenoid
+  after a time delay), a second valve that opens as pressure builds, its fully-open micro switch
+  enabling chlorination, and live psi for the pressure switches.
+- Sonic and bubbler level for the lift station, with setpoint relays and their faults.
+- PRV station with a solenoid pilot, position switch and high/low pressure alarm.
