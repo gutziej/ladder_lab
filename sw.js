@@ -1,9 +1,9 @@
 /* sw.js — offline copy of Ladder Lab.
    When you publish a new version, change the number in CACHE so phones fetch fresh files. */
-const CACHE = 'ladderlab-v8';
+const CACHE = 'ladderlab-v9';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
-  'js/devices.js', 'js/model.js', 'js/faults.js', 'js/trouble.js', 'js/layout.js', 'js/gate.js', 'js/power.js', 'js/loops.js', 'js/well.js', 'js/sheet.js', 'js/simulator.js', 'js/render.js',
+  'js/devices.js', 'js/model.js', 'js/faults.js', 'js/explain.js', 'js/trouble.js', 'js/layout.js', 'js/gate.js', 'js/power.js', 'js/loops.js', 'js/well.js', 'js/sheet.js', 'js/simulator.js', 'js/render.js',
   'js/examples.js', 'js/editor.js', 'js/storage.js', 'js/files.js', 'js/app.js', 'js/pwa.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/icon.svg'
 ];

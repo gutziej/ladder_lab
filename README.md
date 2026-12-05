@@ -29,7 +29,8 @@ All example names are made up for training.
 | `js/examples.js` | Built-in example circuits |
 | `js/storage.js` | My circuits on this device, backup file format, import checks |
 | `js/files.js` | The My circuits window |
-| `js/trouble.js` | The Voltmeter and the Troubleshoot challenge shown above the drawing in Run mode |
+| `js/explain.js` | The *Why?* helper: traces a rung and says, in plain words, what is closed and what is open |
+| `js/trouble.js` | The Voltmeter, *Why?* and the Troubleshoot challenge shown above the drawing in Run mode |
 | `js/app.js` | Connects everything: Run/Stop, operator station, settings |
 | `js/pwa.js`, `sw.js`, `manifest.webmanifest`, `icons/` | Installing and offline use |
 
@@ -40,6 +41,11 @@ All example names are made up for training.
   A red badge marks it, and it is saved with the circuit until you set it back to *None*.
 - **Voltmeter:** in Run mode tap *Voltmeter*. The black lead sits on L2; tap a wire or either
   side of a device to place the red lead. *Move black lead* lets you measure across a device.
+- **Why?:** in Run mode tap *Why?*, then tap a coil, light, timer or contact. It traces the rung
+  from L1 to the device and from the device to L2 and lists every contact: closed or open, and why
+  (button pressed, coil on rung 2 is ON, float is down at 3.1 ft, detector sees no car...).
+  Open contacts are outlined red on the drawing, the closed path green. It updates live while
+  you operate the circuit. It is hidden during a challenge, so it can't give the answer away.
 - **Troubleshoot challenge:** hides one random fault and the wire colors. Measure, then tap
   *I found it* and name the device and the fault.
 - A real short circuit (L1 straight to L2) blows FU1. Fix the rung, then tap *Replace fuse*.
@@ -88,5 +94,3 @@ Phones pick up the new version the next time the app is opened twice.
 ## Planned later
 
 Revisit after all stages: show the power circuit with the ladder on screen like a real print (the printed sheet already has both), and let the voltmeter measure the power side (line-to-line, line-to-neutral, lost phase).
-
-Stage 5: an AI helper that explains why a rung is or isn't energized.

@@ -219,6 +219,25 @@ body.running .tbar {
 .tans { display: grid; gap: 6px; margin-bottom: 8px; }
 .tans .eb { text-align: left; }
 body.running .lad { cursor: default; }
+/* "Why?" helper: the panel, and red / green outlines on the drawing */
+.why {
+  background: color-mix(in srgb, #2563eb 8%, var(--paper)); border-left: 4px solid #2563eb; border-radius: 8px;
+  padding: 8px 10px; font-size: 14px; max-height: 38vh; overflow: auto;
+}
+.why p { margin: 0 0 6px; }
+.why .wtitle { font-weight: 700; font-size: 15px; }
+.why .wtitle.ok { color: #15803d; } .why .wtitle.bad { color: #b91c1c; }
+.wlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.wlist li { padding-left: 20px; position: relative; line-height: 1.35; }
+.wlist li::before { position: absolute; left: 2px; font-weight: 700; }
+.wlist li.ok::before { content: "✓"; color: #15803d; }
+.wlist li.bad::before { content: "✗"; color: #b91c1c; }
+.wlist li.bad { color: #7f1d1d; }
+.wlist li.head { padding-left: 0; font-weight: 700; margin-top: 4px; }
+.lad .dev.why-path .hit { fill: color-mix(in srgb, #16a34a 12%, transparent); stroke: #16a34a; stroke-width: 2.5; }
+.lad .dev.why-block .hit { fill: color-mix(in srgb, #dc2626 14%, transparent); stroke: #dc2626; stroke-width: 2.5; stroke-dasharray: 5 3; }
+.lad .dev.why-sel .hit { stroke: #2563eb; stroke-width: 3; stroke-dasharray: none; }
+body.running.why-on .lad .dev .hit { cursor: help; }
 
 /* Edit mode: selection, "+" slots, tappable rung numbers */
 .lad .rungsel { fill: color-mix(in srgb, #3b82f6 10%, transparent); stroke: #3b82f6; stroke-width: 1.5; stroke-dasharray: 5 4; }
@@ -387,6 +406,7 @@ body.running .editor { display: none; }
   .minfo { font-size: 12px; }
   .meter .eb, .chal .eb, .tbar > .trow .eb { min-height: 40px; font-size: 13px; padding: 4px 10px; }
   .chal { font-size: 14px; }
+  .why { font-size: 13px; max-height: 34vh; }
 }
 
 @media (prefers-reduced-motion: reduce) { .lad .act, .pb span { transition: none; } }

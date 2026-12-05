@@ -258,7 +258,16 @@
         place(pr.black, pr.bl, p.black, -10);
       },
       // Highlight a device (the answer in a challenge) or clear with null
-      mark(id) { svg.querySelectorAll('.dev').forEach((g) => g.classList.toggle('faulty', g.dataset.id === id)); }
+      mark(id) { svg.querySelectorAll('.dev').forEach((g) => g.classList.toggle('faulty', g.dataset.id === id)); },
+      // "Why?" highlights: w = {id, block:[ids], path:[ids]} or null to clear
+      why(w) {
+        const blk = new Set(w ? w.block : []), pth = new Set(w ? w.path : []);
+        devs.forEach((d) => {
+          d.g.classList.toggle('why-sel', !!w && d.id === w.id);
+          d.g.classList.toggle('why-block', blk.has(d.id));
+          d.g.classList.toggle('why-path', pth.has(d.id));
+        });
+      }
     };
   };
 })(window.LS = window.LS || {});

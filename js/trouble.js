@@ -1,5 +1,5 @@
 /* trouble.js — troubleshooting tools shown above the drawing in Run mode:
-   the voltmeter and the troubleshoot challenge (a hidden random fault). */
+   the voltmeter, the "Why?" helper and the troubleshoot challenge (a hidden random fault). */
 (function (LS) {
   const E = LS.esc;
   const plural = (n, w, many) => `${n} ${n === 1 ? w : many || w + 's'}`;
@@ -18,6 +18,9 @@
       this.h = hooks;
       this.bar = bar;
       this.meterOn = false;
+      this.whyOn = false;     // the "Why?" helper (see explain.js)
+      this.whyId = null;      // the device being explained
+      this.whyHTML = '';
       this.red = null;        // {n, x, y, desc}
       this.black = null;
       this.moveBlack = false;
@@ -32,16 +35,17 @@
     faults() { return this.ch ? { [this.ch.fault.id]: this.ch.fault.type } : LS.manualFaults(this.h.circuit()); }
     shownFaults() { return this.ch ? {} : LS.manualFaults(this.h.circuit()); }
     hidden() { return !!this.ch && !this.ch.done; }                       // hide wire colours?
-    capturing() { return this.meterOn || (!!this.ch && this.ch.mode === 'pick'); } // taps on the drawing are ours
+    capturing() { return this.meterOn || this.whyOn || (!!this.ch && this.ch.mode === 'pick'); } // taps on the drawing are ours
 
     defaultBlack() { return { n: 1, x: this.h.layout().L2x, y: LS.GEOM.RAILTOP + 12, desc: 'L2' }; }
     afterDraw() {
       this.red = null; this.black = this.defaultBlack(); this.moveBlack = false;
+      this.whyHTML = '';      // new drawing: put the highlights back on the next scan
       this.showProbes();
       if (this.ch && this.ch.done) this.h.drawing().mark(this.ch.fault.id);
       this.render();
     }
-    stopped() { if (this.ch) this.ch = null; this.render(); }
+    stopped() { if (this.ch) this.ch = null; this.whyId = null; this.whyHTML = ''; this.render(); }
     showProbes() {
       this.h.drawing().probes(this.meterOn && this.h.running() ? { red: this.red, black: this.black } : null);
     }
@@ -56,6 +60,11 @@
           this.ch.mode = 'answer'; this.ch.msg = '';
           this.render();
         }
+        return true;
+      }
+      if (this.whyOn) {
+        const g = e.target.closest('.dev');
+        if (g) { this.whyId = g.dataset.id; this.whyHTML = ''; this.render(); }
         return true;
       }
       if (!this.meterOn) return false;
@@ -107,10 +116,15 @@
     act(a, v) {
       const c = this.ch;
       switch (a) {
-        case 'meter': this.meterOn = !this.meterOn; this.moveBlack = false; break;
+        case 'meter': this.meterOn = !this.meterOn; this.moveBlack = false; if (this.meterOn) this.whyOff(); break;
+        case 'why':
+          if (this.whyOn) this.whyOff();
+          else { this.whyOn = true; this.meterOn = false; this.moveBlack = false; }
+          break;
         case 'black': this.moveBlack = !this.moveBlack; break;
         case 'black-l2': this.black = this.defaultBlack(); this.moveBlack = false; break;
         case 'start':
+          this.whyOff();
           this.ch = { fault: LS.randomFault(this.h.circuit()), readings: 0, guesses: 0, mode: null, done: false, msg: '' };
           return this.h.restart();            // fresh power-up with the hidden fault
         case 'end': this.ch = null; return this.h.restart();
@@ -129,6 +143,8 @@
       this.render();
       this.h.refresh();
     }
+
+    whyOff() { this.whyOn = false; this.whyId = null; this.whyHTML = ''; this.h.drawing().why(null); }
 
     faultText() {
       const f = this.ch.fault;
@@ -159,11 +175,14 @@
 
     /* ---------- the bar above the drawing ---------- */
     render() {
+      document.body.classList.toggle('why-on', this.whyOn && this.h.running());
       if (!this.h.running()) { this.bar.innerHTML = ''; return; }
       const b = (t, label, cls, v) =>
         `<button type="button" class="eb${cls ? ' ' + cls : ''}" data-t="${t}"${v ? ` data-v="${E(v)}"` : ''}>${label}</button>`;
       let h = `<div class="trow">${b('meter', this.meterOn ? 'Meter on' : 'Voltmeter', this.meterOn ? 'key' : '')}` +
+        (this.ch ? '' : b('why', this.whyOn ? 'Why? on' : 'Why?', this.whyOn ? 'key' : '')) +
         (this.ch ? '' : b('start', 'Troubleshoot challenge')) + `</div>`;
+      if (this.whyOn) h += `<div class="why" aria-live="polite"></div>`;
 
       if (this.meterOn) {
         h += `<div class="meter"><div class="mread"><span id="mv">--- V</span></div><div class="minfo">` +
@@ -199,8 +218,9 @@
       this.refresh();
     }
 
-    // Called every scan: keep the meter reading live
+    // Called every scan: keep the meter reading and the explanation live
     refresh() {
+      if (this.whyOn) this.refreshWhy();
       if (!this.meterOn) return;
       const el = this.bar.querySelector('#mv');
       if (!el) return;
@@ -208,6 +228,19 @@
       const t = v == null ? '--- V' : `${v} V`;
       if (el.textContent !== t) el.textContent = t;
       el.classList.toggle('live', !!v);
+    }
+    refreshWhy() {
+      const el = this.bar.querySelector('.why');
+      if (!el) return;
+      const x = this.whyId && this.h.running() ? LS.explain(this.h.circuit(), this.h.sim(), this.whyId) : null;
+      if (this.whyId && !x) this.whyId = null;        // the device is gone
+      const html = x ? LS.explainHTML(x)
+        : '<p class="wtitle">Why is it on or off?</p><p>Tap a coil, light, timer or contact on the drawing. I will trace its rung and tell you what is closed and what is open. Use the station buttons to operate the circuit while you watch.</p>';
+      if (html !== this.whyHTML) {
+        this.whyHTML = html;
+        el.innerHTML = html;
+        this.h.drawing().why(x ? { id: this.whyId, block: x.block, path: x.path } : null);
+      }
     }
   };
 })(window.LS = window.LS || {});
