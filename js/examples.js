@@ -162,7 +162,7 @@
         'This one is a <b>208 V three-phase</b> motor with <b>24 VAC</b> control from transformer CT. The meter on the ladder now reads 24 V, not 120 V. In the power circuit, MC swaps L1 and L3 to reverse the motor.',
         'Try it without interlocks: delete the NC MO and NC MC contacts in edit mode, run, then press OPEN and CLOSE together. Both contactors pull in, L1 shorts to L3 through them, and breaker CB1 trips. That also kills the control transformer, so the whole ladder goes dead. Undo, run, and tap <b>Reset CB1</b>.',
         'Power fault: set <b>Lost phase L3</b>. MO pulls in, but the motor single-phases: it hums, the gate does not move, and OL1 trips after about 4 seconds.',
-        'Coming next: UL 325-style monitored safety devices. Example 6 has all three loops.'
+        'Example 6 adds all three loops, and example 7 adds UL 325-style monitored safety devices.'
       ]
     },
     {
@@ -205,6 +205,51 @@
         'Series loops, shorted loop: change the fault to <b>Shorted loop</b>. Now INREV just drops out. OUTREV still works, so nothing looks wrong until a car stops on INREV and the gate closes on it. That is why reversing loops need testing.',
         'Switch <b>Loop wiring</b> to <b>Parallel</b> and try both faults again. It is the other way around: an open loop just drops out, a short kills the whole channel.',
         'External detector power: set fault <b>Detector failed</b> on the DET symbol (rung 3), or measure across it with the meter: 24 V at the DET means the problem is the detector, not its supply. Try <b>fail-secure</b> too: a dead reversing detector then gives no call, and the gate will close on a car.'
+      ]
+    },
+    {
+      id: 'ex7',
+      title: '7. UL 325-style: monitored eye, obstruction reverse, lockout',
+      build: () => ({
+        name: 'Yard Gate 4: entrapment protection',
+        gateTravel: 12,
+        power: { type: '1ph120', ctrl: 24 },
+        rungs: [
+          R([
+            E('PB_NC', 'PB-STOP', { color: 'red', tag: 'STOP' }),
+            E('NC', 'CR-LOCK'),
+            P(
+              [P([E('PB_NO', 'PB-OPEN', { color: 'green', tag: 'OPEN' })], [E('LD_NO', 'LD-EXIT')],
+                [E('PE_NO', 'PE-1'), E('LS_NC', 'LS-CLOSE', { pos: 'closed' })], [E('NO', 'CR-REV')], [E('NO', 'MO'), E('TNC', 'TR-REV')]),
+                E('LS_NC', 'LS-OPEN', { pos: 'open' }), E('NC', 'MC'), E('COIL', 'MO', { drive: 'open' })],
+              [P([E('PB_NO', 'PB-CLOSE', { color: 'black', tag: 'CLOSE' })], [E('TNO', 'TR-AC'), E('EM_NO', 'PE-1')], [E('NO', 'MC'), E('EM_NO', 'PE-1')]),
+                E('LS_NC', 'LS-CLOSE', { pos: 'closed' }), E('PE_NC', 'PE-1'), E('LD_NC', 'LD-EXIT'), E('IES_NC', 'IES'), E('NC', 'CR-REV'),
+                E('NC', 'MO'), E('COIL', 'MC', { drive: 'close' })]
+            ),
+            E('OL', 'OL1')
+          ], 'Close seals in only while MON says PE-1 is good; STALL stops closing'),
+          R([P([E('IES_NO', 'IES')], [E('NO', 'CR-REV')]), E('TNC', 'TR-REV'), E('LS_NC', 'LS-OPEN', { pos: 'open' }), E('COIL', 'CR-REV')],
+            'Obstruction: reverse for TR-REV, then stop'),
+          R([E('NO', 'CR-ENT1'), E('TON', 'TR-REV', { preset: 1 })], 'Back-off time, starts at the first hit'),
+          R([P([E('IES_NO', 'IES'), E('NO', 'CR-ENT1')], [E('NO', 'CR-LOCK')]), E('PB_NC', 'PB-RESET', { color: 'blue', tag: 'RESET' }), E('COIL', 'CR-LOCK')],
+            'Second hit before a limit: lock out until RESET'),
+          R([P([E('IES_NO', 'IES')], [E('NO', 'CR-ENT1')]), E('LS_NC', 'LS-OPEN', { pos: 'open' }), E('LS_NC', 'LS-CLOSE', { pos: 'closed' }),
+            E('PB_NC', 'PB-OPEN'), E('COIL', 'CR-ENT1')],
+            'First hit: remembered until a limit, or until OPEN is pressed'),
+          R([E('LS_NO', 'LS-OPEN', { pos: 'open' }), E('PE_NC', 'PE-1'), E('LD_NC', 'LD-EXIT'), E('EM_NO', 'PE-1'), E('TON', 'TR-AC', { preset: 10 })],
+            'Auto-close only with a good, monitored eye'),
+          R([E('NO', 'CR-LOCK'), E('LIGHT', 'PL1', { color: 'R', tag: 'ALARM' })], 'Lockout alarm'),
+          R([E('EM_NC', 'PE-1'), E('LIGHT', 'PL2', { color: 'A', tag: 'EYE FAULT' })], 'Monitored eye failed its check')
+        ]
+      }),
+      steps: [
+        'This is a simplified training version of the usual UL 325 ideas: protection against entrapment from both the motor (<b>STALL</b>, inherent obstruction sensing) and an external device (photo-eye <b>PE-1</b>), with the eye <b>monitored</b> (<b>MON</b>). It is not a compliance check for a real installation.',
+        'Tap <b>Run</b>, park a car on EXIT, then drive off. The gate opens and auto-closes as before.',
+        'Obstruction: open the gate, tap <b>Car in gate path</b>, then press <b>CLOSE</b>. The gate hits the car, <b>STALL</b> trips, MC drops, and CR-REV backs the gate off for 1 s (TR-REV), then stops. CR-ENT1 remembers the hit. Its timed contact (TR-REV) also keeps MO from sealing in, so the gate only backs off.',
+        'Press <b>CLOSE</b> again with the car still there. Second hit before a limit: <b>CR-LOCK</b> latches, the <b>ALARM</b> light comes on, and nothing moves, not even OPEN. Move the car, press <b>RESET</b>, then OPEN. Pressing OPEN (or reaching a limit) clears the first-hit memory.',
+        'Monitored eye: in edit mode set PE-1’s fault to <b>Eye won’t see anything (failed or jumpered)</b>. Run. MON opens and the <b>EYE FAULT</b> light comes on. Auto-close stops working, and CLOSE only runs while you <b>hold</b> it (constant pressure), because the seal-in goes through MON.',
+        'Why monitoring matters: delete the two <b>MON PE-1</b> contacts in the close line (and the one in the timer rung) and run with the same fault. The jumpered eye looks clear forever and the gate closes on its own with no working eye.',
+        'No obstruction sensing: set the fault <b>Obstruction sensing failed</b> on STALL and close on the car. The gate pushes on the car until OL1 trips about 4 s later. That is what the inherent sensor is there to prevent.'
       ]
     }
   ];

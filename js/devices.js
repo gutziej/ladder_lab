@@ -59,6 +59,16 @@
     LD_NO: sensor('Loop detector NO (closes with a car on the loop)', 'loop', detCall, false),
     LD_NC: sensor('Loop detector NC (opens with a car on the loop)', 'loop', detCall, true),
 
+    // UL 325-style entrapment protection
+    // Inherent sensor: the operator feels the motor stall against something (current or encoder)
+    IES_NO: sensor('Obstruction sensor NO (closes when the gate hits something)', 'ies',
+      (el, s) => (s.gate && s.gate.has ? !!s.gate.hit : !!s.field[el.label]), false),
+    IES_NC: sensor('Obstruction sensor NC (opens when the gate hits something)', 'ies',
+      (el, s) => (s.gate && s.gate.has ? !!s.gate.hit : !!s.field[el.label]), true),
+    // Monitor: the board checks that the photo-eye with this label is connected and working
+    EM_NO: { name: 'Eye monitor OK (closed while the eye checks good)', kind: 'contact', monitor: true, conducts: () => false },
+    EM_NC: { name: 'Eye monitor fault (closed when the eye fails its check)', kind: 'contact', monitor: true, nc: true, conducts: () => false },
+
     // Loads: they energize when one side is hot and the other reaches L2
     COIL:  { name: 'Coil', kind: 'load', coil: true },
     TON:   { name: 'On-delay timer (TON)', kind: 'load', coil: true },

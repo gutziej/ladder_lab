@@ -70,9 +70,12 @@
         `<line class="track" x1="${X1 - (X2 - X1) - 4}" y1="${GY + 6}" x2="${X2}" y2="${GY + 6}"/>` +
         `<rect class="post" x="${X1 - 6}" y="${GY - 8}" width="8" height="16"/><rect class="post" x="${X2 - 2}" y="${GY - 8}" width="8" height="16"/>` +
         `<g class="gpanel"><rect x="${X1}" y="${GY - 4}" width="${X2 - X1}" height="8" rx="2"/></g>` +
+        // a car stopped in the opening: a closing gate meets it at LS.OBST_POS
+        `<rect class="obst" x="${X2 - (X2 - X1) * LS.OBST_POS + 1}" y="${GY - 11}" width="40" height="22" rx="5"/>` +
+        `<circle class="hitflash" cx="${X2 - (X2 - X1) * LS.OBST_POS}" cy="${GY}" r="9"/>` +
         `</svg>` +
         `<div class="gstat"><b class="gword">CLOSED</b><span class="gbar"><u></u></span><span class="gpct">0%</span></div>` +
-        `<div class="gbtns">` +
+        `<div class="gbtns"><button type="button" class="eb" data-field="OBST" data-k="obst">Car in gate path</button>` +
         this.eyes.map((l) => `<button type="button" class="eb" data-field="${E(l)}" data-k="eye">Block ${E(l)}</button>`).join('') +
         this.loops.map((l) => `<button type="button" class="eb" data-field="L:${E(l)}" data-k="loop">Car on ${E(l)}</button>`).join('') +
         `</div>` +
@@ -93,7 +96,7 @@
       const pos = g.has ? g.pos : 0;
       this.panel.setAttribute('transform', `translate(${-(X2 - X1) * pos} 0)`);
       const p = Math.round(pos * 100);
-      const word = !running ? 'CLOSED' : g.both ? 'JAMMED' : g.dir > 0 ? 'OPENING' : g.dir < 0 ? 'CLOSING'
+      const word = !running ? 'CLOSED' : g.both ? 'JAMMED' : g.hit ? 'HIT CAR' : g.dir > 0 ? 'OPENING' : g.dir < 0 ? 'CLOSING'
         : p >= 100 ? 'OPEN' : p <= 0 ? 'CLOSED' : 'STOPPED';
       if (this.word.textContent !== word) this.word.textContent = word;
       this.word.className = 'gword ' + word.toLowerCase();
@@ -108,12 +111,14 @@
         x.classList.toggle('call', !!(d && d.call));
         x.classList.toggle('bad', !!(d && d.fault));
       });
+      this.el.querySelector('.obst').classList.toggle('show', running && !!f.OBST);
+      this.el.querySelector('.hitflash').classList.toggle('show', running && !!g.hit);
       this.el.querySelectorAll('[data-loop]').forEach((x) => x.classList.toggle('occupied', running && !!f[x.dataset.loop]));
       this.el.querySelectorAll('.gbtns [data-field]').forEach((b) => {
         const on = running && !!f[b.dataset.field], l = b.dataset.field.replace(/^L:/, '');
         b.classList.toggle('key', on);
         b.disabled = !running;
-        const t = b.dataset.k === 'eye' ? (on ? `Clear ${l}` : `Block ${l}`) : (on ? `Drive off ${l}` : `Car on ${l}`);
+        const t = b.dataset.k === 'obst' ? (on ? 'Move car out of gate path' : 'Car in gate path') : b.dataset.k === 'eye' ? (on ? `Clear ${l}` : `Block ${l}`) : (on ? `Drive off ${l}` : `Car on ${l}`);
         if (b.textContent !== t) b.textContent = t;
       });
     }

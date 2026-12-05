@@ -89,6 +89,8 @@
 
   // The gate this circuit drives, if any: coils marked "opens gate" / "closes gate"
   LS.GATE_TRAVEL = 12;
+  LS.OBST_POS = 0.6;
+  LS.LOCKED_ROTOR_TRIP = 4;          // seconds a stalled motor runs before the overload trips                 // where a car in the opening meets a closing gate (0 = closed)
   LS.gateOf = (c) => {
     let open = null, close = null, ol = null;
     LS.allDevices(c).forEach(({ el }) => {
@@ -143,6 +145,11 @@
     if (LS.detectorsOf) Object.values(LS.detectorsOf(c)).forEach((d) => {
       Object.entries(d.loopFaults).forEach(([n, f]) => { if (d.loops.includes(n))
         out.push(`Practice fault on loop ${n} (detector ${d.label}): ${f === 'open' ? 'broken loop wire' : 'shorted loop'}. Remove it in edit mode when you are done.`); });
+    });
+    const eyes = new Set(devs.filter(({ el }) => el.type.startsWith('PE_')).map(({ el }) => el.label));
+    devs.forEach(({ el, rung }) => {
+      if (LS.DEVICES[el.type].monitor && el.label && !eyes.has(el.label))
+        out.push(`Monitor contact ${el.label} on rung ${rung + 1} has no photo-eye with that label, so it always reads a fault.`);
     });
     const pw = LS.powerOf && LS.powerOf(c);
     if (pw && pw.fault) out.push(`Practice fault in the motor power circuit: ${(LS.powerFaults(pw.type).find((x) => x[0] === pw.fault) || [, pw.fault])[1].toLowerCase()}. Remove it in edit mode when you are done.`);

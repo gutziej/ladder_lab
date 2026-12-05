@@ -418,7 +418,7 @@ body.running .editor { display: none; }
 .gword { min-width: 84px; text-align: center; padding: 2px 8px; border-radius: 6px; background: rgba(0,0,0,.08); font-size: 14px; }
 .gword.opening, .gword.closing { background: #d97706; color: #fff; }
 .gword.open { background: var(--hot); color: #fff; }
-.gword.jammed { background: #dc2626; color: #fff; }
+.gword.jammed, .gword.hit { background: #dc2626; color: #fff; }
 .gbar { width: 120px; height: 8px; border-radius: 4px; background: rgba(0,0,0,.1); overflow: hidden; }
 .gbar u { display: block; height: 100%; width: 0; background: var(--hot); }
 .gpct { font-size: 13px; color: var(--muted); }
@@ -480,3 +480,9 @@ body:not(.running) .gbtns { display: none; }
 .detbox { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
 .chk { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 99px; border: 1px solid var(--line); font-size: 14px; cursor: pointer; }
 .chk input { width: 18px; height: 18px; margin: 0; }
+.lad .smark { font: 700 8.5px Inter, sans-serif; fill: var(--muted); letter-spacing: .04em; }
+.lad.running .act-on .smark { fill: #d97706; }
+.yard .obst { fill: #7c3aed; stroke: var(--ink); stroke-width: 1; opacity: 0; pointer-events: none; }
+.yard .obst.show { opacity: .9; }
+.yard .hitflash { fill: none; stroke: #dc2626; stroke-width: 2.5; opacity: 0; }
+.yard .hitflash.show { opacity: 1; }

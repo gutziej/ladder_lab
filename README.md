@@ -57,16 +57,20 @@ All example names are made up for training.
 - **Loops:** three loops (EXIT, INREV, OUTREV). Tap a loop's LD contact in edit mode to choose which loops
   its detector watches, series or parallel wiring, fail-safe or fail-secure, and loop practice faults.
   A **DET** symbol with the same label makes it an external plug-in detector that needs power from its rung.
+- **UL 325-style entrapment protection (example 7):** STALL contacts (inherent obstruction sensing),
+  MON contacts (photo-eye monitoring: a failed or jumpered eye drops the gate to hold-to-close),
+  short back-off after a hit, and lockout with alarm after a second hit before a limit. This is a
+  simplified training model, not a compliance check.
 
 ## Publishing a new version
 
 Upload the changed files to the same GitHub repository, then open `sw.js` on GitHub
-and raise the number in `ladderlab-v5` by one (v3, v4… each time).
+and raise the number in `ladderlab-v6` by one (v3, v4… each time).
 Phones pick up the new version the next time the app is opened twice.
 
 ## Planned later
 
 Revisit after all stages: draw the power circuit and ladder on one sheet like a real print, and let the voltmeter measure the power side (line-to-line, line-to-neutral, lost phase).
 
-UL 325-style monitoring, lift station and pump circuits, printable diagrams,
+lift station and pump circuits, printable diagrams,
 and an AI helper that explains why a rung is or isn't energized.

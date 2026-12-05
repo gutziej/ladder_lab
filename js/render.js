@@ -37,6 +37,7 @@
     `<path class="beam" d="M${cx - 8} ${y + 24}H${cx + 12}"/><path d="M${cx + 7} ${y + 20}l5 4-5 4"/></g>`;
   const loopMark = (cx, y) => `<g class="sens"><rect x="${cx - 12}" y="${y + 19}" width="24" height="11" rx="3"/>` +
     `<rect x="${cx - 7}" y="${y + 22}" width="14" height="5" rx="1.5"/></g>`;
+  const smark = (cx, y, t) => `<text class="smark" x="${cx}" y="${y + 28}" text-anchor="middle">${t}</text>`;
   const ncSlash = (cx, y) => line(cx - 15, y + 15, cx + 15, y - 15, null, 'sym');
 
   const SYMBOLS = {
@@ -44,6 +45,10 @@
     LS_NC: (p, cx, y) => limitSw(p, cx, y, true),
     PE_NO: (p, cx, y) => contactPlates(p, cx, y) + eyeMark(cx, y),
     PE_NC: (p, cx, y) => contactPlates(p, cx, y) + ncSlash(cx, y) + eyeMark(cx, y),
+    IES_NO: (p, cx, y) => contactPlates(p, cx, y) + smark(cx, y, 'STALL'),
+    IES_NC: (p, cx, y) => contactPlates(p, cx, y) + ncSlash(cx, y) + smark(cx, y, 'STALL'),
+    EM_NO: (p, cx, y) => contactPlates(p, cx, y) + smark(cx, y, 'MON'),
+    EM_NC: (p, cx, y) => contactPlates(p, cx, y) + ncSlash(cx, y) + smark(cx, y, 'MON'),
     LD_NO: (p, cx, y) => contactPlates(p, cx, y) + loopMark(cx, y),
     LD_NC: (p, cx, y) => contactPlates(p, cx, y) + ncSlash(cx, y) + loopMark(cx, y),
     NO: (p, cx, y) => contactPlates(p, cx, y),

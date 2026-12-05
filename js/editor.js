@@ -25,7 +25,11 @@
     { type: 'PE_NC', name: 'Photo-eye NC (blocked = open)' },
     { type: 'LD_NO', name: 'Loop detector NO (car = closed)' },
     { type: 'LD_NC', name: 'Loop detector NC (car = open)' },
-    { type: 'DET', name: 'Loop detector power (external)' }
+    { type: 'DET', name: 'Loop detector power (external)' },
+    { type: 'IES_NO', name: 'Obstruction sensor NO (stall)' },
+    { type: 'IES_NC', name: 'Obstruction sensor NC (stall)' },
+    { type: 'EM_NO', name: 'Eye monitor OK (MON)' },
+    { type: 'EM_NC', name: 'Eye monitor fault (MON)' }
   ];
   const PB_COLORS = ['green', 'red', 'black', 'amber', 'blue'];
   const LENS = { R: 'Red', G: 'Green', A: 'Amber', B: 'Blue', W: 'White' };
@@ -118,6 +122,11 @@
             : !used.has('LS-CLOSE') ? { label: 'LS-CLOSE', pos: 'closed' } : { label: next('LS-'), pos: 'open' };
         case 'PE_NO': case 'PE_NC': return { label: used.has('PE-1') ? next('PE-') : 'PE-1' };
         case 'LD_NO': case 'LD_NC': return { label: used.has('LD-EXIT') ? next('LD-') : 'LD-EXIT' };
+        case 'IES_NO': case 'IES_NC': return { label: 'IES' };
+        case 'EM_NO': case 'EM_NC': {
+          const pes = LS.allDevices(this.c).filter((d) => d.el.type.startsWith('PE_') && d.el.label).map((d) => d.el.label);
+          return { label: pes.length ? pes[pes.length - 1] : 'PE-1' };
+        }
         case 'DET': {
           const lds = LS.allDevices(this.c).filter((d) => d.el.type.startsWith('LD_') && d.el.label).map((d) => d.el.label);
           return { label: lds.length ? lds[lds.length - 1] : 'LD-1' };

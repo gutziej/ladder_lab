@@ -20,7 +20,9 @@
   }
 
   LS.Sim = class {
-    constructor(circuit, layout) { this.c = circuit; this.L = layout; this.faults = {}; this.dets = LS.detectorsOf(circuit); this.reset(); }
+    constructor(circuit, layout) { this.c = circuit; this.L = layout; this.faults = {}; this.dets = LS.detectorsOf(circuit);
+      this.eyes = new Set(LS.allDevices(circuit).filter((d) => d.el.type.startsWith('PE_')).map((d) => d.el.label));
+      this.reset(); }
 
     // Gate: a coil marked "opens gate" or "closes gate" moves it; limits follow it
     newGate() {
@@ -36,6 +38,19 @@
     }
 
     fuseOK() { return !this.s.fuseBlown && this.faults[LS.FUSE_ID] !== 'blown'; }
+
+    /* Move the gate. A car in the opening ("OBST") stops a closing gate when its
+       leading edge reaches it: the gate is pushing on the car (gate.hit). */
+    moveGate(dt) {
+      const s = this.s, g = s.gate;
+      let p = g.pos + g.dir * dt / g.travel;
+      g.hit = false;
+      if (s.field.OBST && g.dir < 0 && g.pos >= LS.OBST_POS - 0.001 && p <= LS.OBST_POS) { p = LS.OBST_POS; g.hit = true; }
+      g.pos = Math.min(1, Math.max(0, p));
+      // A motor pushing on something is stalled: locked-rotor current trips the overload
+      g.stall = g.hit ? (g.stall || 0) + dt : 0;
+      if (g.stall >= LS.LOCKED_ROTOR_TRIP && g.ol) s.tripped[g.ol] = true;
+    }
 
     scan(dt) {
       dt = Math.min(Math.max(dt || 0, 0), 1);   // seconds since last scan (capped if the app was asleep)
@@ -65,7 +80,10 @@
           const d = LS.DEVICES[e.el.type], f = d.sense ? sf[e.el.label] : F[e.el.id];
           if (d.kind === 'contact') {
             let c;
-            if (d.sense) {                     // field sensor: what does it see?
+            if (d.monitor) {                   // UL 325 monitor: is the eye there and working?
+              const ok = this.eyes.has(e.el.label) && sf[e.el.label] !== 'noact';
+              c = d.nc ? !ok : ok;
+            } else if (d.sense) {              // field sensor: what does it see?
               let a = !!d.sense(e.el, s);
               if (f === 'noact') a = false;
               if (f === 'stuck') a = true;
@@ -120,12 +138,12 @@
       if (pw) {                                       // the motor decides, not just the coils
         g.dir = pw.dir || 0;
         g.both = !!pw.short;
-        g.pos = Math.min(1, Math.max(0, g.pos + g.dir * dt / g.travel));
+        this.moveGate(dt);
       } else if (g.has) {
         const o = !!s.coils[g.open], cl = !!s.coils[g.close];
         g.both = o && cl;                               // both contactors in: motor fights itself
         g.dir = o && !cl ? 1 : cl && !o ? -1 : 0;
-        g.pos = Math.min(1, Math.max(0, g.pos + g.dir * dt / g.travel));
+        this.moveGate(dt);
       }
 
       this.view = { hot, closed, act, on, shorts, edges, fuse: this.fuseOK(), supply, power: pw, volts: LS.ctrlVolts(this.c) };

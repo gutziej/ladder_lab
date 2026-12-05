@@ -16,6 +16,8 @@
   const lim = [['noact', 'Limit won’t trip (arm loose or out of adjustment)'], ['stuck', 'Limit stuck tripped']];
   const eye = [['stuck', 'Eye misaligned or dirty (always reads blocked)'], ['noact', 'Eye won’t see anything (failed or jumpered)']];
   const loop = [['stuck', 'Detector stuck on a call (always sees a car)'], ['noact', 'Detector won’t detect (bad loop or detector)']];
+  const ies = [['noact', 'Obstruction sensing failed (set too high)'], ['stuck', 'False obstruction trips (set too sensitive)']];
+  const mon = [['open', 'Monitor contact won’t close'], ['welded', 'Monitor contact stuck closed']];
   LS.FAULTS_BY_TYPE = {
     NO: contact, NC: contact, TNO: contact, TNC: contact,
     PB_NO: [['open', 'Button contact won’t close'], ['welded', 'Button contact stuck closed']],
@@ -27,6 +29,7 @@
     LIGHT: [['open', 'Burned-out bulb']],
     FUSE: [['blown', 'Blown fuse']],
     DET: [['open', 'Detector failed (dead, no output)']],
+    IES_NO: ies, IES_NC: ies, EM_NO: mon, EM_NC: mon,
     LS_NO: lim, LS_NC: lim, PE_NO: eye, PE_NC: eye, LD_NO: loop, LD_NC: loop
   };
   LS.faultsFor = (type) => LS.FAULTS_BY_TYPE[type] || [];
@@ -87,6 +90,7 @@
     ids.push({ id: LS.FUSE_ID, type: 'FUSE' });
     const dev = ids[Math.floor(Math.random() * ids.length)];
     const list = LS.faultsFor(dev.type);
+    if (!list.length) return LS.randomFault(circuit);
     return { id: dev.id, devType: dev.type, type: list[Math.floor(Math.random() * list.length)][0] };
   };
 })(window.LS = window.LS || {});

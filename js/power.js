@@ -67,7 +67,7 @@
   LS.powerOf = (c) => (LS.gateOf(c) && c.power && PT[c.power.type]) ? c.power : null;
   LS.ctrlVolts = (c) => { const p = LS.powerOf(c); return p && +p.ctrl === 24 ? 24 : 120; };
   LS.powerFaults = (type) => (PT[type] ? PT[type].faults : []);
-  LS.LOCKED_ROTOR_TRIP = 4;          // seconds of humming before the overload trips
+  LS.LOCKED_ROTOR_TRIP = LS.LOCKED_ROTOR_TRIP || 4;          // seconds of humming before the overload trips
 
   /* One power step, after the ladder scan. Returns {dir, hum, text, at, closed, short}. */
   LS.powerStep = (sim, dt) => {
