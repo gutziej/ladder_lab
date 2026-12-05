@@ -90,15 +90,16 @@
   // The gate this circuit drives, if any: coils marked "opens gate" / "closes gate"
   LS.GATE_TRAVEL = 12;
   LS.gateOf = (c) => {
-    let open = null, close = null;
+    let open = null, close = null, ol = null;
     LS.allDevices(c).forEach(({ el }) => {
+      if (el.type === 'OL' && el.label && !ol) ol = el.label;
       if (el.type !== 'COIL' || !el.label) return;
       if (el.drive === 'open' && !open) open = el.label;
       if (el.drive === 'close' && !close) close = el.label;
     });
     if (!open && !close) return null;
     const t = +c.gateTravel;
-    return { open, close, travel: t >= 1 && t <= 120 ? t : LS.GATE_TRAVEL };
+    return { open, close, ol, travel: t >= 1 && t <= 120 ? t : LS.GATE_TRAVEL };
   };
 
   LS.newCircuit = () => ({ name: 'My circuit', rungs: [LS.rung([])] });
@@ -139,6 +140,8 @@
     ['open', 'close'].forEach((k) => {
       if (drives[k].size > 1) out.push(`More than one coil is set to ${k} the gate (${[...drives[k]].join(', ')}). Only ${[...drives[k]][0]} will move it.`);
     });
+    const pw = LS.powerOf && LS.powerOf(c);
+    if (pw && pw.fault) out.push(`Practice fault in the motor power circuit: ${(LS.powerFaults(pw.type).find((x) => x[0] === pw.fault) || [, pw.fault])[1].toLowerCase()}. Remove it in edit mode when you are done.`);
     if (c.fuseFault === 'blown') out.push('Practice fault: fuse FU1 is blown. Remove it in edit mode when you are done.');
     c.rungs.forEach((r, i) => {
       let open = false;

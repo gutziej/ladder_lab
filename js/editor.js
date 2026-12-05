@@ -213,6 +213,19 @@
       const s = this.selected(), r = this.selectedRung(), el = s && s.n === 1 ? s.items[0] : null;
       const id = f.id;
       if (id === 'ed-name') this.c.name = f.value;
+      else if (id === 'ed-ptype' || id === 'ed-pctrl' || id === 'ed-pfault') {
+        const p = this.c.power || {};
+        if (id === 'ed-ptype') {
+          if (!f.value) { delete this.c.power; this.app.touched(true); return; }
+          p.type = f.value; if (!p.ctrl) p.ctrl = 120;
+          if (p.fault && !LS.powerFaults(p.type).some((x) => x[0] === p.fault)) delete p.fault;
+        }
+        if (id === 'ed-pctrl') p.ctrl = +f.value;
+        if (id === 'ed-pfault') { if (f.value) p.fault = f.value; else delete p.fault; }
+        this.c.power = p;
+        this.app.touched(true);
+        return;
+      }
       else if (id === 'ed-fusefault') { if (f.value) this.c.fuseFault = f.value; else delete this.c.fuseFault; }
       else if (id === 'ed-comment' && r) r.rung.comment = f.value;
       else if (!el) return;
@@ -313,9 +326,24 @@
           btn('rung-del', 'Delete rung', false, 'warn') + btn('deselect', 'Done') + `</div>`;
       } else {
         h += `<p class="edmsg">Tap a symbol to change it, a <b>+</b> to add one, or a rung number to move or delete that rung.</p>` +
-          `<div class="fields"><label class="wide">Circuit name <input id="ed-name" value="${E(this.c.name)}" maxlength="50" autocomplete="off"></label></div>`;
+          `<div class="fields"><label class="wide">Circuit name <input id="ed-name" value="${E(this.c.name)}" maxlength="50" autocomplete="off"></label>` +
+          this.powerFields() + `</div>`;
       }
       this.panel.innerHTML = h;
+    }
+
+    // Gate motor power (only when a coil moves a gate)
+    powerFields() {
+      if (!LS.gateOf(this.c)) return '';
+      const p = this.c.power || {}, opt = (v, n, cur) => `<option value="${v}"${String(v) === String(cur) ? ' selected' : ''}>${E(n)}</option>`;
+      let h = `<label class="wide">Gate motor power <select id="ed-ptype">${opt('', 'Not shown (control circuit only)', p.type || '')}` +
+        Object.entries(LS.POWER_TYPES).map(([k, t]) => opt(k, t.name, p.type)).join('') + `</select></label>`;
+      if (LS.POWER_TYPES[p.type]) {
+        h += `<label>Control voltage <select id="ed-pctrl">${opt(120, '120 VAC', p.ctrl)}${opt(24, '24 VAC', p.ctrl)}</select></label>` +
+          `<label>Power practice fault <select id="ed-pfault">${opt('', 'None (works normally)', p.fault || '')}` +
+          LS.powerFaults(p.type).map(([k, n]) => opt(k, n, p.fault)).join('') + `</select></label>`;
+      }
+      return h;
     }
 
     // "Practice fault" chooser (used by fault injection)

@@ -101,6 +101,7 @@
       build: () => ({
         name: 'Yard Gate 1: slide gate (basic)',
         gateTravel: 12,
+        power: { type: '1ph120', ctrl: 120 },
         rungs: [
           R([
             E('PB_NC', 'PB-STOP', { color: 'red', tag: 'STOP' }),
@@ -122,6 +123,8 @@
         'Press <b>CLOSE</b>. MC seals in and the gate closes until LS-CLOSE trips. The NC MO and NC MC contacts are the interlocks, so both directions can never be on at once.',
         'Start closing, then tap the beam of <b>PE-1</b> in the picture (or the Block PE-1 button). The PE-1 NC contact opens and MC drops. The PE-1 NO contact, with LS-CLOSE (gate not fully closed), picks MO up, so the gate reverses and opens all the way.',
         'Press <b>STOP</b> while it is moving. It stops where it is. Press OPEN or CLOSE to go again.',
+        'Look at the <b>power circuit</b> under the yard: a 120 V PSC motor. MO feeds winding A, MC feeds winding B, and the run capacitor shifts the other winding, so the motor turns the other way.',
+        'Variations: in edit mode tap an empty spot of the drawing, then change <b>Gate motor power</b> (208 V three-phase or 240 V single-phase) and <b>Control voltage</b> (24 VAC makes the rails X1 and X2). Try the power practice faults too: the contactor pulls in, but the motor hums and OL1 trips after a few seconds.',
         'Practice: in edit mode, tap LS-OPEN and set the fault <b>Limit won’t trip</b>. Run and open the gate. It reaches the end and MO stays on, driving into the stop. In the field the overload or a slipping clutch is all that saves the motor.'
       ]
     },
@@ -131,6 +134,7 @@
       build: () => ({
         name: 'Yard Gate 2: automatic slide gate',
         gateTravel: 12,
+        power: { type: '3ph208', ctrl: 24 },
         rungs: [
           R([
             E('PB_NC', 'PB-STOP', { color: 'red', tag: 'STOP' }),
@@ -155,7 +159,10 @@
         'While it is closing, park a car on LD-EXIT or block <b>PE-1</b>. MC drops and the gate reopens. The timer starts over once the way is clear, because an on-delay timer resets when it loses power.',
         'Leave PE-1 blocked with the gate open. The timer never starts. That is how a person standing in the opening holds the gate open.',
         'Practice: set the fault <b>Detector stuck on a call</b> on LD-EXIT. The gate opens by itself and never closes. That is a common real call-out: check the detector’s presence LED and the loop wires.',
-        'Coming next: 24 V and 120/208/240 V versions, three loops in series or parallel, SCADA, and UL 325-style monitored safety devices.'
+        'This one is a <b>208 V three-phase</b> motor with <b>24 VAC</b> control from transformer CT. The meter on the ladder now reads 24 V, not 120 V. In the power circuit, MC swaps L1 and L3 to reverse the motor.',
+        'Try it without interlocks: delete the NC MO and NC MC contacts in edit mode, run, then press OPEN and CLOSE together. Both contactors pull in, L1 shorts to L3 through them, and breaker CB1 trips. That also kills the control transformer, so the whole ladder goes dead. Undo, run, and tap <b>Reset CB1</b>.',
+        'Power fault: set <b>Lost phase L3</b>. MO pulls in, but the motor single-phases: it hums, the gate does not move, and OL1 trips after about 4 seconds.',
+        'Coming next: three loops in series or parallel, SCADA, and UL 325-style monitored safety devices.'
       ]
     }
   ];

@@ -30,7 +30,7 @@
 
     reset() {
       // s = everything the operator or the circuit can change
-      this.s = { coils: {}, inputs: {}, tripped: {}, switches: {}, timers: {}, field: {}, gate: this.newGate(), fuseBlown: false, shortRung: null };
+      this.s = { coils: {}, inputs: {}, tripped: {}, switches: {}, timers: {}, field: {}, gate: this.newGate(), power: { cbTripped: false, hum: 0 }, fuseBlown: false, shortRung: null };
       this.view = { hot: new Set(), closed: {}, act: {}, on: {}, shorts: new Set(), edges: [] };
       this.scans = 0;
     }
@@ -40,7 +40,8 @@
     scan(dt) {
       dt = Math.min(Math.max(dt || 0, 0), 1);   // seconds since last scan (capped if the app was asleep)
       const s = this.s, F = this.faults, hot = new Set([2]), closed = {}, act = {}, on = {}, shorts = new Set(), wrote = {};
-      const fuse = this.fuseOK();
+      const supply = !s.power.cbTripped;              // breaker CB1 feeds the control transformer
+      const fuse = supply && this.fuseOK();
       // A sensor fault is in the sensor itself, so every contact block with its label sees it
       const sf = {};
       for (const r of this.L.rungs) for (const e of r.edges)
@@ -83,7 +84,7 @@
           shorts.add(ri);
           if (!s.fuseBlown) { s.fuseBlown = true; s.shortRung = ri; }   // the fuse does its job
         }
-        fromL1.forEach((n) => hot.add(n));
+        if (supply) fromL1.forEach((n) => hot.add(n));
 
         for (const e of r.edges) {
           if (!e.el || LS.DEVICES[e.el.type].kind !== 'load') continue;
@@ -109,15 +110,19 @@
       for (const k of Object.keys(s.timers)) if (!wrote[k]) delete s.timers[k];
 
       // Move the gate: open coil on = opening, close coil on = closing
-      const g = s.gate;
-      if (g.has) {
+      const g = s.gate, pw = LS.powerStep(this, dt);
+      if (pw) {                                       // the motor decides, not just the coils
+        g.dir = pw.dir || 0;
+        g.both = !!pw.short;
+        g.pos = Math.min(1, Math.max(0, g.pos + g.dir * dt / g.travel));
+      } else if (g.has) {
         const o = !!s.coils[g.open], cl = !!s.coils[g.close];
         g.both = o && cl;                               // both contactors in: motor fights itself
         g.dir = o && !cl ? 1 : cl && !o ? -1 : 0;
         g.pos = Math.min(1, Math.max(0, g.pos + g.dir * dt / g.travel));
       }
 
-      this.view = { hot, closed, act, on, shorts, edges, fuse: this.fuseOK() };
+      this.view = { hot, closed, act, on, shorts, edges, fuse: this.fuseOK(), supply, power: pw, volts: LS.ctrlVolts(this.c) };
       this.scans++;
     }
   };

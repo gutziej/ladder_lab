@@ -74,10 +74,10 @@
 
   LS.CONTROL_VOLTS = 120;
   LS.meter = (view, a, b) => {
-    if (!view || !view.edges) return 0;
+    if (!view || !view.edges || view.supply === false) return 0;
     const pa = LS.potential(view.edges, a), pb = LS.potential(view.edges, b);
     if (pa == null || pb == null) return 0;
-    return Math.round(Math.abs(pa - pb) * LS.CONTROL_VOLTS);
+    return Math.round(Math.abs(pa - pb) * (view.volts || LS.CONTROL_VOLTS));
   };
 
   // Pick a random fault for the troubleshooting challenge

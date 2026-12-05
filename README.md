@@ -19,6 +19,7 @@ All example names are made up for training.
 | `js/layout.js` | Turns a circuit into grid positions and an electrical network |
 | `js/faults.js` | Practice fault types for each symbol, and the voltmeter math. **New fault types start here.** |
 | `js/gate.js` | The yard picture: slide gate, photo-eyes and loops you can tap |
+| `js/power.js` | Gate motor power circuits (208 V 3-phase, 120 V and 240 V single-phase), breaker CB1, power faults |
 | `js/simulator.js` | The PLC-style scan, about 50 times a second, including faults and the control fuse FU1 |
 | `js/render.js` | Draws the ladder (SVG) and colors energized wires |
 | `js/editor.js` | The edit panel: insert, move, branch, label, delete, undo |
@@ -48,13 +49,18 @@ All example names are made up for training.
 - Examples 4 and 5: a basic slide gate, and an automatic gate with exit loop, auto-close timer
   and photo-eye reversing.
 
+- **Gate motor power:** in edit mode tap an empty spot on the drawing, then pick the motor supply
+  (208 V three-phase, 120 V PSC, 240 V capacitor-start) and control voltage (120 or 24 VAC).
+  The power circuit drawing shows both contactors and the motor. Both contactors in at once
+  trips breaker CB1. Power practice faults: lost phase, bad capacitor, burned contactor pole.
+
 ## Publishing a new version
 
 Upload the changed files to the same GitHub repository, then open `sw.js` on GitHub
-and raise the number in `ladderlab-v3` by one (v3, v4… each time).
+and raise the number in `ladderlab-v4` by one (v3, v4… each time).
 Phones pick up the new version the next time the app is opened twice.
 
 ## Planned later
 
-Gate power and control voltage variations, three-loop setups, SCADA and UL 325-style monitoring, lift station and pump circuits, printable diagrams,
+three-loop setups, SCADA and UL 325-style monitoring, lift station and pump circuits, printable diagrams,
 and an AI helper that explains why a rung is or isn't energized.

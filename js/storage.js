@@ -47,6 +47,10 @@
     if (c.id) out.id = String(c.id).slice(0, 40);
     if (c.fuseFault === 'blown') out.fuseFault = 'blown';
     if (+c.gateTravel >= 1 && +c.gateTravel <= 120) out.gateTravel = +c.gateTravel;
+    if (c.power && LS.POWER_TYPES[c.power.type]) {
+      out.power = { type: c.power.type, ctrl: +c.power.ctrl === 24 ? 24 : 120 };
+      if (LS.powerFaults(c.power.type).some((x) => x[0] === c.power.fault)) out.power.fault = c.power.fault;
+    }
     if (c.example) out.example = String(c.example).slice(0, 10);
     LS.normalize(out);
     return out;

@@ -103,8 +103,11 @@
       ? `<g class="fbadge"><title>Practice fault</title><circle cx="${x}" cy="${y}" r="8"/><text x="${x}" y="${y + 3.5}" text-anchor="middle">F</text></g>` : '';
 
     // Power rails and control fuse FU1 at the top of L1
-    s += `<text class="rail-t" x="${G.X0}" y="${G.RAILTOP - 10}" text-anchor="middle">L1</text>`;
-    s += `<text class="rail-t" x="${L.L2x}" y="${G.RAILTOP - 10}" text-anchor="middle">L2</text>`;
+    // With a control transformer the rails are its secondary, X1 and X2
+    const pw = LS.powerOf(circuit), r1 = pw ? 'X1' : 'L1', r2 = pw ? 'X2' : 'L2';
+    s += `<text class="rail-t" x="${G.X0}" y="${G.RAILTOP - 10}" text-anchor="middle">${r1}</text>`;
+    s += `<text class="rail-t" x="${L.L2x}" y="${G.RAILTOP - 10}" text-anchor="middle">${r2}</text>`;
+    if (pw) s += `<text class="ctrlv" x="${(G.X0 + L.L2x) / 2}" y="${G.RAILTOP - 10}" text-anchor="middle">Control: ${LS.ctrlVolts(circuit)} VAC from control transformer CT</text>`;
     s += `<line class="whit" x1="${G.X0}" y1="${G.RAILTOP}" x2="${G.X0}" y2="${G.FUSE1}" data-n="2"/>`;
     s += `<line class="whit" x1="${G.X0}" y1="${G.FUSE2}" x2="${G.X0}" y2="${bottom}" data-n="0"/>`;
     s += `<line class="whit" x1="${L.L2x}" y1="${G.RAILTOP}" x2="${L.L2x}" y2="${bottom}" data-n="1"/>`;

@@ -47,6 +47,7 @@
   };
   const editor = new LS.Editor(app, $('#editor'));
   const yard = new LS.GateView($('#yard'), (label) => toggleField(label));
+  const power = new LS.PowerView($('#power'));
   const trouble = new LS.Trouble({
     circuit: () => circuit, layout: () => layout, sim: () => sim, drawing: () => drawing, svg: () => svg,
     running: () => running, restart: () => start(), refresh: () => refresh()
@@ -59,11 +60,13 @@
     layout = LS.layout(circuit);
     sim = new LS.Sim(circuit, layout);
     sim.faults = trouble.faults();
+    sim.powerFault = trouble.ch ? '' : ((LS.powerOf(circuit) || {}).fault || '');
     drawing = LS.render(svg, circuit, layout,
       Object.assign(running ? {} : editor.drawOpts(), { faults: trouble.shownFaults() }));
     $('#cname').textContent = circuit.name + (circuit.id ? '' : ' (not saved)');
     buildStation();
     yard.build(circuit);
+    power.build(circuit);
     showChecks();
     showHowto();
     trouble.afterDraw();
@@ -115,14 +118,16 @@
     const st = $('#status');
     st.textContent = !running ? 'Edit mode. Tap Run to power the circuit.'
       : hide ? 'Troubleshooting challenge'
+      : running && sim.s.power.cbTripped ? 'Breaker CB1 tripped: both gate contactors closed at once (phase-to-phase short). Control power is out. Fix the interlocks, then tap Reset CB1.'
       : fuseOut && sim.s.shortRung != null ? `Fuse FU1 blew: short circuit on rung ${sim.s.shortRung + 1}. Fix the rung, then tap Replace fuse.`
       : fuseOut ? 'Fuse FU1 is blown (practice fault). Nothing gets power.'
       : 'Running';
-    st.classList.toggle('bad', fuseOut && !hide);
+    st.classList.toggle('bad', (fuseOut || (running && sim.s.power.cbTripped)) && !hide);
     trouble.refresh();
     $('#scan').textContent = running ? `scan ${sim.scans}` : '';
     updateStation();
     yard.update(sim, running);
+    power.update(sim, running);
   }
 
   /* ---------- operator inputs ---------- */
@@ -231,6 +236,8 @@
       sens.map((e) => { const k = SENS[LS.DEVICES[e.type].sensor];
         return `<div class="op"><button class="olbtn fldbtn" data-fld="${E(e.label)}" data-on="${k[1]}" data-off="${k[0]}">${k[0]}</button>` +
           `<div class="tag">${E(e.label)}</div><div class="sub">${k[2]}</div></div>`; }).join('') +
+      (LS.powerOf(circuit) ? `<div class="op cbop" hidden><button class="olbtn fusebtn" data-cb>Reset</button>` +
+        `<div class="tag">CB1</div><div class="sub">breaker</div></div>` : '') +
       `<div class="op fuseop" hidden><button class="olbtn fusebtn" data-fuse>Replace</button>` +
         `<div class="tag">FU1</div><div class="sub">fuse</div></div>` +
       ols.map((e) => `<div class="op olop"><button class="olbtn" data-ol="${E(e.label)}">Trip</button>` +
@@ -252,6 +259,12 @@
     station.querySelector('[data-stoggle]').addEventListener('click', (e) => {
       const min = document.body.classList.toggle('station-min');   // phone: shrink the bottom bar
       e.currentTarget.textContent = min ? 'Show controls' : 'Hide controls';
+    });
+    const cb = station.querySelector('[data-cb]');
+    if (cb) cb.addEventListener('click', () => {
+      if (!running) return;
+      sim.s.power.cbTripped = false;                     // reset the breaker
+      tick();
     });
     station.querySelector('[data-fuse]').addEventListener('click', () => {
       if (!running) return;
@@ -277,6 +290,8 @@
       b.classList.toggle('tripped', on);
       b.disabled = !running;
     });
+    const cbop = station.querySelector('.cbop');
+    if (cbop) cbop.hidden = !(running && s.power.cbTripped);
     const fop = station.querySelector('.fuseop');
     fop.hidden = !(running && (trouble.ch || !sim.fuseOK()));
     station.querySelectorAll('[data-ss]').forEach((b) => {
